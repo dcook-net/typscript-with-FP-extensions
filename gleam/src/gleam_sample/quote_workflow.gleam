@@ -14,6 +14,21 @@ pub type Env {
   )
 }
 
+const promo_code_min_length = 4
+const promo_code_max_length = 10
+const invalid_format_code: String = "INVALID_FORMAT"
+const required_code: String = "REQUIRED"
+const out_of_range_code: String = "OUT_OF_RANGE"
+const underage_code: String = "UNDERAGE"
+
+fn promo_length_message() -> String {
+  "Promo code must be "
+  <> int.to_string(promo_code_min_length)
+  <> " to "
+  <> int.to_string(promo_code_max_length)
+  <> " characters"
+}
+
 fn make_error(field field: String, code code: String, message message: String) -> qt.ValidationError {
   qt.ValidationError(field: field, code: code, message: message)
 }
@@ -26,7 +41,7 @@ fn validate_non_empty(field field: String, value value: String) -> v.Validation(
   let trimmed = string.trim(value)
 
   case string.length(trimmed) {
-    0 -> invalid_field(field: field, code: "REQUIRED", message: "Field is required")
+    0 -> invalid_field(field: field, code: required_code, message: "Field is required")
     _ -> v.valid(trimmed)
   }
 }
@@ -68,23 +83,23 @@ fn validate_promo_code(raw_promo raw_promo: String) -> v.Validation(Option(Strin
   case len {
     0 -> v.valid(None)
     _ ->
-      case len < 4 || len > 10 {
+      case len < promo_code_min_length || len > promo_code_max_length {
         True ->
           invalid_field(
             field: "promoCode",
-            code: "INVALID_FORMAT",
-            message: "Promo code must be 4 to 10 characters",
+            code: invalid_format_code,
+            message: promo_length_message(),
           )
 
         False -> {
           let upper = string.uppercase(trimmed)
 
           case upper == trimmed {
-            True -> v.valid(Some(trimmed))
+            True -> trimmed |> Some |> v.valid
             False ->
               invalid_field(
                 field: "promoCode",
-                code: "INVALID_FORMAT",
+                code: invalid_format_code,
                 message: "Promo code must use A-Z and 0-9 only",
               )
           }
@@ -96,7 +111,7 @@ fn validate_promo_code(raw_promo raw_promo: String) -> v.Validation(Option(Strin
 fn parse_year(field field: String, value value: String) -> v.Validation(Int) {
   case int.parse(value) {
     Ok(year) -> v.valid(year)
-    Error(_) -> invalid_field(field: field, code: "INVALID_FORMAT", message: "Year must be numeric")
+    Error(_) -> invalid_field(field: field, code: invalid_format_code, message: "Year must be numeric")
   }
 }
 
@@ -114,7 +129,7 @@ fn validate_date_of_birth(env env: Env, dob dob: qt.DateString) -> v.Validation(
           False ->
             invalid_field(
               field: "dateOfBirth",
-              code: "UNDERAGE",
+              code: underage_code,
               message: "Customer must be at least 18 years old",
             )
         }
@@ -124,7 +139,7 @@ fn validate_date_of_birth(env env: Env, dob dob: qt.DateString) -> v.Validation(
     _ ->
       invalid_field(
         field: "dateOfBirth",
-        code: "INVALID_FORMAT",
+        code: invalid_format_code,
         message: "Date of birth must be YYYY-MM-DD",
       )
   }
@@ -153,7 +168,7 @@ fn validate_start_date(env env: Env, start_date start_date: qt.DateString) -> v.
         False ->
           invalid_field(
             field: "startDate",
-            code: "OUT_OF_RANGE",
+            code: out_of_range_code,
             message: "Start date cannot be in the past",
           )
 
@@ -162,7 +177,7 @@ fn validate_start_date(env env: Env, start_date start_date: qt.DateString) -> v.
             False ->
               invalid_field(
                 field: "startDate",
-                code: "OUT_OF_RANGE",
+                code: out_of_range_code,
                 message: "Start date cannot be more than 30 days in the future",
               )
 
@@ -174,7 +189,7 @@ fn validate_start_date(env env: Env, start_date start_date: qt.DateString) -> v.
     _ ->
       invalid_field(
         field: "startDate",
-        code: "INVALID_FORMAT",
+        code: invalid_format_code,
         message: "Start date must be YYYY-MM-DD",
       )
   }
@@ -187,7 +202,7 @@ fn validate_correlation_id(value value: String) -> v.Validation(String) {
     0 ->
       invalid_field(
         field: "correlationId",
-        code: "REQUIRED",
+        code: required_code,
         message: "Correlation ID is required",
       )
 
