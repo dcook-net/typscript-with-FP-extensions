@@ -1,7 +1,16 @@
 module Domain.QuoteTypes
   ( DateString
+  , CustomerId(..)
+  , ProductCode(..)
+  , CorrelationId(..)
+  , QuoteReference(..)
+  , StartDate(..)
+  , DateOfBirth(..)
+  , ExpiryDate(..)
+  , PromoCode(..)
   , RequestDto
   , Risk
+  , ValidationCode(..)
   , ValidationError
   , ValidRequest
   , QuoteResponse
@@ -18,6 +27,18 @@ import Data.Maybe (Maybe)
 -- Simple alias to document intent
 
 type DateString = String
+
+newtype CustomerId = CustomerId String
+newtype ProductCode = ProductCode String
+newtype CorrelationId = CorrelationId String
+
+newtype QuoteReference = QuoteReference String
+
+newtype StartDate = StartDate DateString
+newtype DateOfBirth = DateOfBirth DateString
+newtype ExpiryDate = ExpiryDate DateString
+
+newtype PromoCode = PromoCode String
 
 -- Incoming request DTO from the HTTP layer
 
@@ -41,32 +62,39 @@ type Risk =
 
 -- Single field-level validation error
 
+data ValidationCode
+  = Required
+  | InvalidFormat
+  | OutOfRange
+  | Underage
+  | MustBePositive
+
 type ValidationError =
   { field :: String
-  , code :: String
+  , code :: ValidationCode
   , message :: String
   }
 
 -- Fully validated request passed to downstream pricing
 
 type ValidRequest =
-  { customerId :: String
-  , productCode :: String
-  , startDate :: DateString
-  , dateOfBirth :: DateString
+  { customerId :: CustomerId
+  , productCode :: ProductCode
+  , startDate :: StartDate
+  , dateOfBirth :: DateOfBirth
   , risk :: Risk
-  , promoCode :: Maybe String
-  , correlationId :: String
+  , promoCode :: Maybe PromoCode
+  , correlationId :: CorrelationId
   }
 
 -- Downstream pricing response
 
 type QuoteResponse =
   { status :: String
-  , quoteReference :: String
+  , quoteReference :: QuoteReference
   , price :: Number
   , currency :: String
-  , expiresAt :: DateString
+  , expiresAt :: ExpiryDate
   , decisions :: Array String
   }
 
@@ -95,8 +123,8 @@ data DomainResult
 -- Command passed to the pricing service
 
 type PricingCommand =
-  { customerId :: String
-  , productCode :: String
+  { customerId :: CustomerId
+  , productCode :: ProductCode
   }
 
 -- Pure workflow result describing the next step
