@@ -16,7 +16,6 @@
 
   <ItemGroup>
     <Compile Include="src/Domain/QuoteTypes.fs" />
-    <Compile Include="src/Domain/Validation.fs" />
     <Compile Include="src/Domain/QuoteWorkflow.fs" />
     <Compile Include="src/Infrastructure/PricingService.fs" />
     <Compile Include="src/Infrastructure/HttpWorkflow.fs" />

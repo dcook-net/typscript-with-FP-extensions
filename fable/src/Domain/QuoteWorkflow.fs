@@ -1,7 +1,7 @@
 namespace FableSample.Domain
 
 open System
-
+open FsToolkit.ErrorHandling
 open FableSample.Domain
 
 module QuoteWorkflow =
@@ -9,8 +9,8 @@ module QuoteWorkflow =
   let private mkError field code message : ValidationError =
     { Field = field; Code = code; Message = message }
 
-  let private invalidField field code message : Validation<'a> =
-    mkError field code message |> Validation.invalid
+  let private invalidField field code message : Result<'a, ValidationError list> =
+    mkError field code message |> Validation.error
 
   let private invalidFormatCode = "INVALID_FORMAT"
 
@@ -33,24 +33,24 @@ module QuoteWorkflow =
     else
       PromoHasInvalidChars
 
-  let private validateNonEmpty field (value: string) : Validation<string> =
+  let private validateNonEmpty field (value: string) : Result<string, ValidationError list> =
     value
     |> trimmedOrNone
     |> function
       | None -> invalidField field "REQUIRED" "Field is required"
-      | Some trimmed -> Validation.valid trimmed
+      | Some trimmed -> Validation.ok trimmed
 
-  let private validateVehicleValue (value: decimal) : Validation<decimal> =
+  let private validateVehicleValue (value: decimal) : Result<decimal, ValidationError list> =
     if value > 0M then
-      Validation.valid value
+      Validation.ok value
     else
       invalidField
         "risk.vehicleValue"
         "MUST_BE_POSITIVE"
         "Vehicle value must be greater than zero"
 
-  let private validateRisk (risk: Risk) : Validation<Risk> =
-    Validation.validation {
+  let private validateRisk (risk: Risk) : Result<Risk, ValidationError list> =
+    validation {
       let! postcode = validateNonEmpty "risk.postcode" risk.Postcode
       and! vehicleValue = validateVehicleValue risk.VehicleValue
 
@@ -60,16 +60,16 @@ module QuoteWorkflow =
           HasPreviousClaims = risk.HasPreviousClaims }
     }
 
-  let private validatePromoCode (promo: string option) : Validation<string option> =
+  let private validatePromoCode (promo: string option) : Result<string option, ValidationError list> =
     match promo with
-    | None -> Validation.valid None
+    | None -> Validation.ok None
     | Some code ->
         let trimmedPromoCode = code.Trim()
         let invalidPromoCode = invalidField "promoCode" invalidFormatCode
 
         match trimmedPromoCode.Length, trimmedPromoCode with
         | 0, _ ->
-            Validation.valid None
+            Validation.ok None
 
         | PromoLengthOutOfRange, _ ->
             invalidPromoCode "Promo code must be 4 to 10 characters"
@@ -78,14 +78,14 @@ module QuoteWorkflow =
             invalidPromoCode "Promo code must use A-Z and 0-9 only"
 
         | _, PromoCharsValid ->
-            trimmedPromoCode |> Some |> Validation.valid
+            trimmedPromoCode |> Some |> Validation.ok
 
-  let private parseYear field (value: string) : Validation<int> =
+  let private parseYear field (value: string) : Result<int, ValidationError list> =
     match Int32.TryParse value with
-    | true, year -> Validation.valid year
+    | true, year -> Validation.ok year
     | _ -> invalidField field invalidFormatCode "Year must be numeric"
 
-  let private validateDateOfBirth (env: Env) (dob: DateString) : Validation<DateString> =
+  let private validateDateOfBirth (env: Env) (dob: DateString) : Result<DateString, ValidationError list> =
     match dob.Length with
     | len when len <> 10 ->
         invalidField
@@ -96,10 +96,10 @@ module QuoteWorkflow =
     | _ ->
         dob.Substring(0, 4)
         |> parseYear "dateOfBirth"
-        |> Validation.andThen (fun year ->
+        |> Validation.bind (fun year ->
              match env.TodayYear - year with
              | age when age >= 18 ->
-                 Validation.valid dob
+                 Validation.ok dob
              | _ ->
                  invalidField
                    "dateOfBirth"
@@ -122,7 +122,7 @@ module QuoteWorkflow =
     else
       ValidStartDate
 
-  let private validateStartDate (env: Env) (startDate: DateString) : Validation<DateString> =
+  let private validateStartDate (env: Env) (startDate: DateString) : Result<DateString, ValidationError list> =
     let invalidStartDate = invalidField "startDate"
 
     match env, startDate with
@@ -142,9 +142,9 @@ module QuoteWorkflow =
           "Start date cannot be more than 30 days in the future"
 
     | ValidStartDate ->
-        Validation.valid startDate
+        Validation.ok startDate
 
-  let private validateCorrelationId (value: string) : Validation<string> =
+  let private validateCorrelationId (value: string) : Result<string, ValidationError list> =
     value
     |> trimmedOrNone
     |> function
@@ -154,10 +154,10 @@ module QuoteWorkflow =
             "REQUIRED"
             "Correlation ID is required"
       | Some trimmed ->
-          Validation.valid trimmed
+          Validation.ok trimmed
 
-  let private parseRequest (env: Env) (dto: RequestDto) : Validation<RequestDto> =
-    Validation.validation {
+  let private parseRequest (env: Env) (dto: RequestDto) : Result<RequestDto, ValidationError list> =
+    validation {
       let! customerId     = validateNonEmpty "customerId" dto.CustomerId
       and! productCode    = validateNonEmpty "productCode" dto.ProductCode
       and! startDate      = validateStartDate env dto.StartDate

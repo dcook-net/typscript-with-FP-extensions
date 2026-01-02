@@ -1,13 +1,12 @@
 import { PricingCommand, WorkflowStep, DomainResult, DomainError, RequestDto, Risk, ValidationError } from "./QuoteTypes.js";
-import { Validation_andThen, Validation_valid, Validation_invalid } from "./Validation.js";
+import { append, singleton } from "../../fable_modules/fable-library-js.4.28.0/List.js";
+import { FSharpResult$2 } from "../../fable_modules/fable-library-js.4.28.0/Result.js";
 import { compareOrdinal, substring, isNullOrWhiteSpace } from "../../fable_modules/fable-library-js.4.28.0/String.js";
 import { isUpper, isLetter, isDigit } from "../../fable_modules/fable-library-js.4.28.0/Char.js";
 import { forAll } from "../../fable_modules/fable-library-js.4.28.0/Seq.js";
 import { some } from "../../fable_modules/fable-library-js.4.28.0/Option.js";
 import { FSharpChoice$4, FSharpChoice$2 } from "../../fable_modules/fable-library-js.4.28.0/Choice.js";
 import { fromParts, compare } from "../../fable_modules/fable-library-js.4.28.0/Decimal.js";
-import { append } from "../../fable_modules/fable-library-js.4.28.0/List.js";
-import { FSharpResult$2 } from "../../fable_modules/fable-library-js.4.28.0/Result.js";
 import { tryParse } from "../../fable_modules/fable-library-js.4.28.0/Int32.js";
 import { FSharpRef } from "../../fable_modules/fable-library-js.4.28.0/Types.js";
 
@@ -16,7 +15,7 @@ function mkError(field, code, message) {
 }
 
 function invalidField(field, code, message) {
-    return Validation_invalid(mkError(field, code, message));
+    return new FSharpResult$2(1, [singleton(mkError(field, code, message))]);
 }
 
 const invalidFormatCode = "INVALID_FORMAT";
@@ -68,7 +67,7 @@ function $007CPromoHasInvalidChars$007CPromoCharsValid$007C(code) {
 function validateNonEmpty(field, value) {
     const _arg = trimmedOrNone(value);
     if (_arg != null) {
-        return Validation_valid(_arg);
+        return new FSharpResult$2(0, [_arg]);
     }
     else {
         return invalidField(field, "REQUIRED", "Field is required");
@@ -77,7 +76,7 @@ function validateNonEmpty(field, value) {
 
 function validateVehicleValue(value) {
     if (compare(value, fromParts(0, 0, 0, false, 0)) > 0) {
-        return Validation_valid(value);
+        return new FSharpResult$2(0, [value]);
     }
     else {
         return invalidField("risk.vehicleValue", "MUST_BE_POSITIVE", "Vehicle value must be greater than zero");
@@ -113,20 +112,20 @@ function validatePromoCode(promo) {
         const invalidPromoCode = (message) => invalidField("promoCode", invalidFormatCode, message);
         const matchValue = trimmedPromoCode.length | 0;
         if (matchValue === 0) {
-            return Validation_valid(undefined);
+            return new FSharpResult$2(0, [undefined]);
         }
         else if ($007CPromoLengthOutOfRange$007C_$007C(matchValue) != null) {
             return invalidPromoCode("Promo code must be 4 to 10 characters");
         }
         else if ($007CPromoHasInvalidChars$007CPromoCharsValid$007C(trimmedPromoCode).tag === 1) {
-            return Validation_valid(trimmedPromoCode);
+            return new FSharpResult$2(0, [trimmedPromoCode]);
         }
         else {
             return invalidPromoCode("Promo code must use A-Z and 0-9 only");
         }
     }
     else {
-        return Validation_valid(undefined);
+        return new FSharpResult$2(0, [undefined]);
     }
 }
 
@@ -137,7 +136,7 @@ function parseYear(field, value) {
         outArg = (v | 0);
     })), outArg];
     if (matchValue[0]) {
-        return Validation_valid(matchValue[1]);
+        return new FSharpResult$2(0, [matchValue[1]]);
     }
     else {
         return invalidField(field, invalidFormatCode, "Year must be numeric");
@@ -149,14 +148,16 @@ function validateDateOfBirth(env, dob) {
         return invalidField("dateOfBirth", invalidFormatCode, "Date of birth must be YYYY-MM-DD");
     }
     else {
-        return Validation_andThen((year) => {
-            if ((env.TodayYear - year) >= 18) {
-                return Validation_valid(dob);
-            }
-            else {
-                return invalidField("dateOfBirth", "UNDERAGE", "Customer must be at least 18 years old");
-            }
-        }, parseYear("dateOfBirth", substring(dob, 0, 4)));
+        const input_2 = parseYear("dateOfBirth", substring(dob, 0, 4));
+        if (input_2.tag === 1) {
+            return new FSharpResult$2(1, [input_2.fields[0]]);
+        }
+        else if ((env.TodayYear - input_2.fields[0]) >= 18) {
+            return new FSharpResult$2(0, [dob]);
+        }
+        else {
+            return invalidField("dateOfBirth", "UNDERAGE", "Customer must be at least 18 years old");
+        }
     }
 }
 
@@ -192,7 +193,7 @@ function validateStartDate(env, startDate) {
         case 2:
             return invalidStartDate("OUT_OF_RANGE", "Start date cannot be more than 30 days in the future");
         case 3:
-            return Validation_valid(startDate);
+            return new FSharpResult$2(0, [startDate]);
         default:
             return invalidStartDate(invalidFormatCode, "Start date must be YYYY-MM-DD");
     }
@@ -201,7 +202,7 @@ function validateStartDate(env, startDate) {
 function validateCorrelationId(value) {
     const _arg = trimmedOrNone(value);
     if (_arg != null) {
-        return Validation_valid(_arg);
+        return new FSharpResult$2(0, [_arg]);
     }
     else {
         return invalidField("correlationId", "REQUIRED", "Correlation ID is required");

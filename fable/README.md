@@ -21,8 +21,7 @@ server/fable-sample/
   src/
     Domain/
       QuoteTypes.fs          # Domain types (request, response, errors, outcomes, Env)
-      Validation.fs          # Validation<'a> type and helpers + computation expression
-      QuoteWorkflow.fs       # Core business logic (pure workflow: handle + WorkflowStep)
+      QuoteWorkflow.fs       # Core business logic and validation using FsToolkit.ErrorHandling
     Infrastructure/
       PricingService.fs      # F# async pricing service (impure infrastructure)
       HttpWorkflow.fs        # F# HTTP orchestration and mapping to HttpResult
@@ -38,8 +37,7 @@ The compiled Fable JavaScript lives under:
 server/fable-sample/build/js/
   fable_modules/fable-library-js.4.28.0/   # Fable runtime + Decimal
   src/Domain/QuoteTypes.js                 # Compiled domain types
-  src/Domain/Validation.js                 # Compiled Validation<'a> helpers
-  src/Domain/QuoteWorkflow.js              # Compiled quote workflow (handle)
+  src/Domain/QuoteWorkflow.js              # Compiled quote workflow and validation
   src/Infrastructure/PricingService.js     # Compiled F# async pricing service
 ```
 
@@ -86,7 +84,7 @@ The Jest tests in `src/node/quotes.fable.test.ts` assert this contract end to en
 A few aspects that are useful for comparing F# + Fable to the other implementations:
 
 - **Strongly-typed boundary**: `QuoteTypes.fs` defines `RequestDto`, `QuoteResponse`, `DownstreamOutcome`, `DomainError`, and `DomainResult` so every step of the workflow is explicit.
-- **Applicative validation**: the `Validation` module plus the `validation { ... }` computation expression allow validating all fields at once while accumulating errors.
+- **Applicative validation**: validation is implemented using `FsToolkit.ErrorHandling` and its `validation { ... }` computation expression, allowing all fields to be validated at once while accumulating errors.
 - **Pure core, impure infrastructure and shell**: the `QuoteWorkflow` module remains pure (returning `WorkflowStep` and `DomainResult`), the `PricingService` module performs async work using F# `Async`, and `server.ts` is the Node/Express shell that orchestrates everything.
 - **Interop story**: Fable compiles to straightforward ES modules that the TypeScript `server.ts` can import directly, including F# records, discriminated unions, `decimal` values via the Fable `Decimal` type, and F# `Async` workflows via `startAsPromise`.
  - **TypeScript contracts at the edge**: the `src/node/contracts/HttpWorkflowInput.ts` and `HttpWorkflowOutput.ts` files are hand-written TypeScript views of the `HttpWorkflow` boundary. Fable emits JavaScript (and typings for its own runtime), but it does not generate these contracts for the application code in this sample. They are kept small and explicit so they can be maintained by hand, though in a larger system you could generate them from the F# types or from a shared schema.
