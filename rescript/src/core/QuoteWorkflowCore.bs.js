@@ -43,4 +43,4 @@ exports.QWT = QWT;
 exports.QW = QW;
 exports.completeWithDownstream = completeWithDownstream;
 exports.handleStep = handleStep;
-/* No side effect */
+/* QuoteWorkflow Not a pure module */

@@ -178,4 +178,4 @@ exports.errorBody = errorBody;
 exports.validationFailedBody = validationFailedBody;
 exports.toHttpResult = toHttpResult;
 exports.execute = execute;
-/* No side effect */
+/* QuoteWorkflowCore Not a pure module */

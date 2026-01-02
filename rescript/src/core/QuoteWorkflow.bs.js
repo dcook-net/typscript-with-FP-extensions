@@ -7,6 +7,16 @@ var Js_string = require("rescript/lib/js/js_string.js");
 var Js_promise = require("rescript/lib/js/js_promise.js");
 var Validation = require("./Validation.bs.js");
 
+var invalidFormatCode = "INVALID_FORMAT";
+
+var requiredCode = "REQUIRED";
+
+var outOfRangeCode = "OUT_OF_RANGE";
+
+var underageCode = "UNDERAGE";
+
+var promoLengthMessage = "Promo code must be " + (4).toString() + " to " + (10).toString() + " characters";
+
 function makeError(field, code, message) {
   return {
           field: field,
@@ -26,7 +36,7 @@ function invalidField(field, code, message) {
 function validateNonEmpty(field, value) {
   var trimmed = value.trim();
   if (trimmed === "") {
-    return invalidField(field, "REQUIRED", "Field is required");
+    return invalidField(field, requiredCode, "Field is required");
   } else {
     return Validation.valid(trimmed);
   }
@@ -90,13 +100,13 @@ function validatePromoCode(promoOpt) {
     return Validation.valid(undefined);
   }
   if (len < 4 || len > 10) {
-    return invalidField("promoCode", "INVALID_FORMAT", "Promo code must be 4 to 10 characters");
+    return invalidField("promoCode", invalidFormatCode, promoLengthMessage);
   }
   var upper = trimmed.toUpperCase();
   if (upper === trimmed) {
     return Validation.valid(trimmed);
   } else {
-    return invalidField("promoCode", "INVALID_FORMAT", "Promo code must use A-Z and 0-9 only");
+    return invalidField("promoCode", invalidFormatCode, "Promo code must use A-Z and 0-9 only");
   }
 }
 
@@ -105,13 +115,13 @@ function parseYear(field, value) {
   if (year !== undefined) {
     return Validation.valid(year);
   } else {
-    return invalidField(field, "INVALID_FORMAT", "Year must be numeric");
+    return invalidField(field, invalidFormatCode, "Year must be numeric");
   }
 }
 
 function validateDateOfBirth(env, dob) {
   if (dob.length !== 10) {
-    return invalidField("dateOfBirth", "INVALID_FORMAT", "Date of birth must be YYYY-MM-DD");
+    return invalidField("dateOfBirth", invalidFormatCode, "Date of birth must be YYYY-MM-DD");
   }
   var yearStr = Js_string.slice(0, 4, dob);
   var vYear = parseYear("dateOfBirth", yearStr);
@@ -120,7 +130,7 @@ function validateDateOfBirth(env, dob) {
                 if (ageYears >= 18) {
                   return Validation.valid(dob);
                 } else {
-                  return invalidField("dateOfBirth", "UNDERAGE", "Customer must be at least 18 years old");
+                  return invalidField("dateOfBirth", underageCode, "Customer must be at least 18 years old");
                 }
               }), vYear);
 }
@@ -135,11 +145,11 @@ function isOnOrBefore(a, b) {
 
 function validateStartDate(env, startDate) {
   if (startDate.length !== 10) {
-    return invalidField("startDate", "INVALID_FORMAT", "Start date must be YYYY-MM-DD");
+    return invalidField("startDate", invalidFormatCode, "Start date must be YYYY-MM-DD");
   } else if (startDate < env.today) {
-    return invalidField("startDate", "OUT_OF_RANGE", "Start date cannot be in the past");
+    return invalidField("startDate", outOfRangeCode, "Start date cannot be in the past");
   } else if (startDate > env.maxStartDate) {
-    return invalidField("startDate", "OUT_OF_RANGE", "Start date cannot be more than 30 days in the future");
+    return invalidField("startDate", outOfRangeCode, "Start date cannot be more than 30 days in the future");
   } else {
     return Validation.valid(startDate);
   }
@@ -148,7 +158,7 @@ function validateStartDate(env, startDate) {
 function validateCorrelationId(value) {
   var trimmed = value.trim();
   if (trimmed.length === 0) {
-    return invalidField("correlationId", "REQUIRED", "Correlation ID is required");
+    return invalidField("correlationId", requiredCode, "Correlation ID is required");
   } else {
     return Validation.valid(trimmed);
   }
@@ -233,7 +243,18 @@ function handle(env, dto) {
 
 var $$Promise$1;
 
+var promoCodeMinLength = 4;
+
+var promoCodeMaxLength = 10;
+
 exports.$$Promise = $$Promise$1;
+exports.promoCodeMinLength = promoCodeMinLength;
+exports.promoCodeMaxLength = promoCodeMaxLength;
+exports.invalidFormatCode = invalidFormatCode;
+exports.requiredCode = requiredCode;
+exports.outOfRangeCode = outOfRangeCode;
+exports.underageCode = underageCode;
+exports.promoLengthMessage = promoLengthMessage;
 exports.makeError = makeError;
 exports.invalidField = invalidField;
 exports.validateNonEmpty = validateNonEmpty;
@@ -249,4 +270,4 @@ exports.validateCorrelationId = validateCorrelationId;
 exports.parseRequest = parseRequest;
 exports.mapDownstreamOutcome = mapDownstreamOutcome;
 exports.handle = handle;
-/* No side effect */
+/* promoLengthMessage Not a pure module */
