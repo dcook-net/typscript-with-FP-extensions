@@ -1,8 +1,8 @@
 open QuoteTypes
 
 type pricingCommand = {
-  customerId: string,
-  productCode: string,
+  customerId: customerId,
+  productCode: productCode,
 }
 
 type workflowStep =

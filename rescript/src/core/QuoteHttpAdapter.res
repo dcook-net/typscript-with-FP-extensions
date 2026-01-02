@@ -18,6 +18,9 @@ let decisionToJson = (d: Q.decision): Js.Json.t =>
   ->Js.Json.object_
 
 let quoteToJson = (quote: Q.quoteResponse): Js.Json.t => {
+  let Q.QuoteReference(quoteReference) = quote.quoteReference
+  let Q.ExpiryDate(expiresAt) = quote.expiresAt
+
   let decisionsJson =
     quote.decisions
     ->Belt.Array.map(decisionToJson)
@@ -25,19 +28,28 @@ let quoteToJson = (quote: Q.quoteResponse): Js.Json.t => {
 
   Js.Dict.fromArray([
     ("status", Js.Json.string(quote.status)),
-    ("quoteReference", Js.Json.string(quote.quoteReference)),
+    ("quoteReference", Js.Json.string(quoteReference)),
     ("price", Js.Json.number(quote.price)),
     ("currency", Js.Json.string(quote.currency)),
-    ("expiresAt", Js.Json.string(quote.expiresAt)),
+    ("expiresAt", Js.Json.string(expiresAt)),
     ("decisions", decisionsJson),
   ])
   ->Js.Json.object_
 }
 
+let validationCodeToString = (code: Q.validationCode): string =>
+  switch code {
+  | Q.Required => "REQUIRED"
+  | Q.InvalidFormat => "INVALID_FORMAT"
+  | Q.OutOfRange => "OUT_OF_RANGE"
+  | Q.Underage => "UNDERAGE"
+  | Q.MustBePositive => "MUST_BE_POSITIVE"
+  }
+
 let validationErrorToJson = (e: Q.validationError): Js.Json.t =>
   Js.Dict.fromArray([
     ("field", Js.Json.string(e.field)),
-    ("code", Js.Json.string(e.code)),
+    ("code", Js.Json.string(validationCodeToString(e.code))),
     ("message", Js.Json.string(e.message)),
   ])
   ->Js.Json.object_

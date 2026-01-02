@@ -6,6 +6,30 @@ type risk = {
 
 type dateString = string
 
+type customerId =
+  | CustomerId(string)
+
+type productCode =
+  | ProductCode(string)
+
+type correlationId =
+  | CorrelationId(string)
+
+type quoteReference =
+  | QuoteReference(string)
+
+type startDate =
+  | StartDate(dateString)
+
+type dateOfBirth =
+  | DateOfBirth(dateString)
+
+type expiryDate =
+  | ExpiryDate(dateString)
+
+type promoCode =
+  | PromoCode(string)
+
 type requestDto = {
   customerId: string,
   productCode: string,
@@ -17,13 +41,13 @@ type requestDto = {
 }
 
 type validRequest = {
-  customerId: string,
-  productCode: string,
-  startDate: dateString,
-  dateOfBirth: dateString,
+  customerId: customerId,
+  productCode: productCode,
+  startDate: startDate,
+  dateOfBirth: dateOfBirth,
   risk: risk,
-  promoCode: option<string>,
-  correlationId: string,
+  promoCode: option<promoCode>,
+  correlationId: correlationId,
 }
 
 type decision = {
@@ -33,16 +57,22 @@ type decision = {
 
 type quoteResponse = {
   status: string,
-  quoteReference: string,
+  quoteReference: quoteReference,
   price: float,
   currency: string,
-  expiresAt: string,
+  expiresAt: expiryDate,
   decisions: array<decision>,
 }
+type validationCode =
+  | Required
+  | InvalidFormat
+  | OutOfRange
+  | Underage
+  | MustBePositive
 
 type validationError = {
   field: string,
-  code: string,
+  code: validationCode,
   message: string,
 }
 

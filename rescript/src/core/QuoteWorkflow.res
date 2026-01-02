@@ -11,11 +11,10 @@ type env = {
 
 let promoCodeMinLength = 4
 let promoCodeMaxLength = 10
-
-let invalidFormatCode = "INVALID_FORMAT"
-let requiredCode = "REQUIRED"
-let outOfRangeCode = "OUT_OF_RANGE"
-let underageCode = "UNDERAGE"
+let invalidFormatCode = InvalidFormat
+let requiredCode = Required
+let outOfRangeCode = OutOfRange
+let underageCode = Underage
 
 let promoLengthMessage =
   "Promo code must be "
@@ -24,7 +23,7 @@ let promoLengthMessage =
   ++ Js.Int.toString(promoCodeMaxLength)
   ++ " characters"
 
-let makeError = (~field: string, ~code: string, ~message: string): validationError => {
+let makeError = (~field: string, ~code: validationCode, ~message: string): validationError => {
   field,
   code,
   message,
@@ -44,7 +43,7 @@ let validateVehicleValue = value =>
   } else {
     invalidField(
       ~field="risk.vehicleValue",
-      ~code="MUST_BE_POSITIVE",
+      ~code=MustBePositive,
       ~message="Vehicle value must be greater than zero",
     )
   }
@@ -70,7 +69,7 @@ let validateRisk = (risk: risk) => {
   }
 }
 
-let validatePromoCode = promoOpt =>
+let validatePromoCode = promoOpt: validation<option<promoCode>> =>
   switch promoOpt {
   | None => valid(None)
   | Some(code) =>
@@ -87,7 +86,7 @@ let validatePromoCode = promoOpt =>
     } else {
       let upper = Js.String.toUpperCase(trimmed)
       if upper == trimmed {
-        valid(Some(trimmed))
+        valid(Some(PromoCode(trimmed)))
       } else {
         invalidField(
           ~field="promoCode",
@@ -104,7 +103,7 @@ let parseYear = (~field, value: string): validation<int> =>
   | None => invalidField(~field, ~code=invalidFormatCode, ~message="Year must be numeric")
   }
 
-let validateDateOfBirth = (env: env, dob: dateString): validation<dateString> => {
+let validateDateOfBirth = (env: env, dob: dateString): validation<dateOfBirth> => {
   if Js.String.length(dob) != 10 {
     invalidField(
       ~field="dateOfBirth",
@@ -117,7 +116,7 @@ let validateDateOfBirth = (env: env, dob: dateString): validation<dateString> =>
     andThen(year => {
       let ageYears = env.todayYear - year
       if ageYears >= 18 {
-        valid(dob)
+        valid(DateOfBirth(dob))
       } else {
         invalidField(
           ~field="dateOfBirth",
@@ -133,7 +132,7 @@ let isOnOrAfter = (a: dateString, b: dateString) => a >= b
 
 let isOnOrBefore = (a: dateString, b: dateString) => a <= b
 
-let validateStartDate = (env: env, startDate: dateString): validation<dateString> => {
+let validateStartDate = (env: env, startDate: dateString): validation<startDate> => {
   if Js.String.length(startDate) != 10 {
     invalidField(
       ~field="startDate",
@@ -153,7 +152,7 @@ let validateStartDate = (env: env, startDate: dateString): validation<dateString
       ~message="Start date cannot be more than 30 days in the future",
     )
   } else {
-    valid(startDate)
+    valid(StartDate(startDate))
   }
 }
 
@@ -167,13 +166,13 @@ let validateCorrelationId = value => {
 }
 
 let parseRequest = (env: env, dto: requestDto): validation<validRequest> => {
-  let vCustomerId = validateNonEmpty(~field="customerId", dto.customerId)
-  let vProductCode = validateNonEmpty(~field="productCode", dto.productCode)
+  let vCustomerId = validateNonEmpty(~field="customerId", dto.customerId)->map(customerId => CustomerId(customerId))
+  let vProductCode = validateNonEmpty(~field="productCode", dto.productCode)->map(productCode => ProductCode(productCode))
   let vStartDate = validateStartDate(env, dto.startDate)
   let vDob = validateDateOfBirth(env, dto.dateOfBirth)
   let vRisk = validateRisk(dto.risk)
   let vPromo = validatePromoCode(dto.promoCode)
-  let vCorrelationId = validateCorrelationId(dto.correlationId)
+  let vCorrelationId = validateCorrelationId(dto.correlationId)->map(correlationId => CorrelationId(correlationId))
 
   let createValidRequest = customerId => productCode => startDate => dateOfBirth => risk => promoCode => (
     correlationId
