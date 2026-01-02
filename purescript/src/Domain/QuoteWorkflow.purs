@@ -41,6 +41,32 @@ type Env =
   , maxStartDate :: DateString
   }
 
+invalidFormatCode :: String
+invalidFormatCode = "INVALID_FORMAT"
+
+requiredCode :: String
+requiredCode = "REQUIRED"
+
+outOfRangeCode :: String
+outOfRangeCode = "OUT_OF_RANGE"
+
+underageCode :: String
+underageCode = "UNDERAGE"
+
+promoCodeMinLength :: Int
+promoCodeMinLength = 4
+
+promoCodeMaxLength :: Int
+promoCodeMaxLength = 10
+
+promoLengthMessage :: String
+promoLengthMessage =
+  "Promo code must be "
+    <> show promoCodeMinLength
+    <> " to "
+    <> show promoCodeMaxLength
+    <> " characters"
+
 makeError :: String -> String -> String -> ValidationError
 makeError field code message =
   { field, code, message }
@@ -51,7 +77,7 @@ invalidField field code message = invalid (makeError field code message)
 validateNonEmpty :: String -> String -> Validation String
 validateNonEmpty field value =
   case String.trim value of
-    "" -> invalidField field "REQUIRED" "Field is required"
+    "" -> invalidField field requiredCode "Field is required"
     trimmed -> valid trimmed
 
 validateVehicleValue :: Number -> Validation Number
@@ -74,12 +100,12 @@ parseYear :: String -> String -> Validation Int
 parseYear field value =
   case Int.fromString value of
     Just year -> valid year
-    Nothing -> invalidField field "INVALID_FORMAT" "Year must be numeric"
+    Nothing -> invalidField field invalidFormatCode "Year must be numeric"
 
 validateDateOfBirth :: Env -> DateString -> Validation DateString
 validateDateOfBirth env dob =
   if String.length dob /= 10 then
-    invalidField "dateOfBirth" "INVALID_FORMAT" "Date of birth must be YYYY-MM-DD"
+    invalidField "dateOfBirth" invalidFormatCode "Date of birth must be YYYY-MM-DD"
   else
     let
       yearStr = String.take 4 dob
@@ -89,7 +115,7 @@ validateDateOfBirth env dob =
         if ageYears >= 18 then
           valid dob
         else
-          invalidField "dateOfBirth" "UNDERAGE" "Customer must be at least 18 years old"
+          invalidField "dateOfBirth" underageCode "Customer must be at least 18 years old"
       ) (parseYear "dateOfBirth" yearStr)
 
 isOnOrAfter :: DateString -> DateString -> Boolean
@@ -101,11 +127,11 @@ isOnOrBefore a b = a <= b
 validateStartDate :: Env -> DateString -> Validation DateString
 validateStartDate env startDate =
   if String.length startDate /= 10 then
-    invalidField "startDate" "INVALID_FORMAT" "Start date must be YYYY-MM-DD"
+    invalidField "startDate" invalidFormatCode "Start date must be YYYY-MM-DD"
   else if not (isOnOrAfter startDate env.today) then
-    invalidField "startDate" "OUT_OF_RANGE" "Start date cannot be in the past"
+    invalidField "startDate" outOfRangeCode "Start date cannot be in the past"
   else if not (isOnOrBefore startDate env.maxStartDate) then
-    invalidField "startDate" "OUT_OF_RANGE" "Start date cannot be more than 30 days in the future"
+    invalidField "startDate" outOfRangeCode "Start date cannot be more than 30 days in the future"
   else
     valid startDate
 
@@ -113,7 +139,7 @@ validateCorrelationId :: String -> Validation String
 validateCorrelationId value =
   let trimmed = String.trim value in
   if String.length trimmed == 0 then
-    invalidField "correlationId" "REQUIRED" "Correlation ID is required"
+    invalidField "correlationId" requiredCode "Correlation ID is required"
   else
     valid trimmed
 
@@ -127,14 +153,14 @@ validatePromoCode promo =
         len = String.length trimmed
       in if len == 0 then
         valid Nothing
-      else if len < 4 || len > 10 then
-        invalidField "promoCode" "INVALID_FORMAT" "Promo code must be 4 to 10 characters"
+      else if len < promoCodeMinLength || len > promoCodeMaxLength then
+        invalidField "promoCode" invalidFormatCode promoLengthMessage
       else
         let upper = String.toUpper trimmed in
         if upper == trimmed then
           valid (Just trimmed)
         else
-          invalidField "promoCode" "INVALID_FORMAT" "Promo code must use A-Z and 0-9 only"
+          invalidField "promoCode" invalidFormatCode "Promo code must use A-Z and 0-9 only"
 
 createValidRequest
   :: String
