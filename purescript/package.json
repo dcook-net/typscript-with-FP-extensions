@@ -1,0 +1,15 @@
+{
+  "name": "purescript-sample",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "spago build",
+    "test:ps": "spago test || spago build",
+    "test:node": "NODE_OPTIONS=--experimental-vm-modules TZ=UTC jest --config jest.config.cjs --runTestsByPath src/node/quotes.purescript.test.ts",
+    "clean": "rm -rf .spago output"
+  },
+  "devDependencies": {
+    "purescript": "^0.15.15",
+    "spago": "^0.21.0"
+  }
+}

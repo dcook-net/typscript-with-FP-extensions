@@ -1,0 +1,200 @@
+module Domain.QuoteWorkflow
+  ( Env
+  , parseRequest
+  , handle
+  , completeWithDownstream
+  ) where
+
+import Prelude
+
+import Data.Int as Int
+import Data.Maybe (Maybe(..))
+import Data.String as String
+import Domain.QuoteTypes
+  ( DateString
+  , DomainError(..)
+  , DomainResult(..)
+  , DownstreamOutcome(..)
+  , PricingCommand
+  , RequestDto
+  , Risk
+  , ValidRequest
+  , ValidationError
+  , QuoteResponse
+  , WorkflowStep(..)
+  )
+import Domain.Validation
+  ( Validation(..)
+  , ValidationResult
+  , valid
+  , invalid
+  , map
+  , apply
+  , andThen
+  )
+
+-- Environment provided by the Node shell
+
+type Env =
+  { today :: DateString
+  , todayYear :: Int
+  , maxStartDate :: DateString
+  }
+
+makeError :: String -> String -> String -> ValidationError
+makeError field code message =
+  { field, code, message }
+
+invalidField :: forall a. String -> String -> String -> Validation a
+invalidField field code message = invalid (makeError field code message)
+
+validateNonEmpty :: String -> String -> Validation String
+validateNonEmpty field value =
+  case String.trim value of
+    "" -> invalidField field "REQUIRED" "Field is required"
+    trimmed -> valid trimmed
+
+validateVehicleValue :: Number -> Validation Number
+validateVehicleValue value =
+  if value > 0.0 then
+    valid value
+  else
+    invalidField "risk.vehicleValue" "MUST_BE_POSITIVE" "Vehicle value must be greater than zero"
+
+validateRisk :: Risk -> Validation Risk
+validateRisk risk =
+  case validateNonEmpty "risk.postcode" risk.postcode, validateVehicleValue risk.vehicleValue of
+    Valid postcode, Valid vehicleValue ->
+      valid risk { postcode = postcode, vehicleValue = vehicleValue }
+    Invalid e1, Valid _ -> Invalid e1
+    Valid _, Invalid e2 -> Invalid e2
+    Invalid e1, Invalid e2 -> Invalid (e1 <> e2)
+
+parseYear :: String -> String -> Validation Int
+parseYear field value =
+  case Int.fromString value of
+    Just year -> valid year
+    Nothing -> invalidField field "INVALID_FORMAT" "Year must be numeric"
+
+validateDateOfBirth :: Env -> DateString -> Validation DateString
+validateDateOfBirth env dob =
+  if String.length dob /= 10 then
+    invalidField "dateOfBirth" "INVALID_FORMAT" "Date of birth must be YYYY-MM-DD"
+  else
+    let
+      yearStr = String.take 4 dob
+    in
+      andThen (\year ->
+        let ageYears = env.todayYear - year in
+        if ageYears >= 18 then
+          valid dob
+        else
+          invalidField "dateOfBirth" "UNDERAGE" "Customer must be at least 18 years old"
+      ) (parseYear "dateOfBirth" yearStr)
+
+isOnOrAfter :: DateString -> DateString -> Boolean
+isOnOrAfter a b = a >= b
+
+isOnOrBefore :: DateString -> DateString -> Boolean
+isOnOrBefore a b = a <= b
+
+validateStartDate :: Env -> DateString -> Validation DateString
+validateStartDate env startDate =
+  if String.length startDate /= 10 then
+    invalidField "startDate" "INVALID_FORMAT" "Start date must be YYYY-MM-DD"
+  else if not (isOnOrAfter startDate env.today) then
+    invalidField "startDate" "OUT_OF_RANGE" "Start date cannot be in the past"
+  else if not (isOnOrBefore startDate env.maxStartDate) then
+    invalidField "startDate" "OUT_OF_RANGE" "Start date cannot be more than 30 days in the future"
+  else
+    valid startDate
+
+validateCorrelationId :: String -> Validation String
+validateCorrelationId value =
+  let trimmed = String.trim value in
+  if String.length trimmed == 0 then
+    invalidField "correlationId" "REQUIRED" "Correlation ID is required"
+  else
+    valid trimmed
+
+validatePromoCode :: Maybe String -> Validation (Maybe String)
+validatePromoCode promo =
+  case promo of
+    Nothing -> valid Nothing
+    Just code ->
+      let
+        trimmed = String.trim code
+        len = String.length trimmed
+      in if len == 0 then
+        valid Nothing
+      else if len < 4 || len > 10 then
+        invalidField "promoCode" "INVALID_FORMAT" "Promo code must be 4 to 10 characters"
+      else
+        let upper = String.toUpper trimmed in
+        if upper == trimmed then
+          valid (Just trimmed)
+        else
+          invalidField "promoCode" "INVALID_FORMAT" "Promo code must use A-Z and 0-9 only"
+
+createValidRequest
+  :: String
+  -> String
+  -> DateString
+  -> DateString
+  -> Risk
+  -> Maybe String
+  -> String
+  -> ValidRequest
+createValidRequest customerId productCode startDate dateOfBirth risk promoCode correlationId =
+  { customerId
+  , productCode
+  , startDate
+  , dateOfBirth
+  , risk
+  , promoCode
+  , correlationId
+  }
+
+parseRequest :: Env -> RequestDto -> ValidationResult ValidRequest
+parseRequest env dto =
+  let
+    vCustomerId = validateNonEmpty "customerId" dto.customerId
+    vProductCode = validateNonEmpty "productCode" dto.productCode
+    vStartDate = validateStartDate env dto.startDate
+    vDob = validateDateOfBirth env dto.dateOfBirth
+    vRisk = validateRisk dto.risk
+    vPromo = validatePromoCode dto.promoCode
+    vCorrelationId = validateCorrelationId dto.correlationId
+  in
+    Valid createValidRequest
+      `apply` vCustomerId
+      `apply` vProductCode
+      `apply` vStartDate
+      `apply` vDob
+      `apply` vRisk
+      `apply` vPromo
+      `apply` vCorrelationId
+
+mapDownstreamOutcome :: DownstreamOutcome -> DomainResult
+mapDownstreamOutcome outcome = case outcome of
+  DownstreamOk quote -> Quoted quote
+  DownstreamNotFound -> Error NotFound
+  DownstreamInvalidState -> Error InvalidState
+  DownstreamTransportError _ -> Error UpstreamUnavailable
+
+completeWithDownstream :: DownstreamOutcome -> DomainResult
+completeWithDownstream = mapDownstreamOutcome
+
+handle :: Env -> RequestDto -> WorkflowStep
+handle env dto =
+  case parseRequest env dto of
+    Valid validRequest ->
+      let
+        command :: PricingCommand
+        command =
+          { customerId: validRequest.customerId
+          , productCode: validRequest.productCode
+          }
+      in NeedsPricing command
+    Invalid errors ->
+      Completed (Error (ValidationFailed errors))

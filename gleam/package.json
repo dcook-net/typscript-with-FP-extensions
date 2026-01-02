@@ -1,0 +1,10 @@
+{
+  "name": "gleam-sample",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "gleam build",
+    "test:node": "gleam build && NODE_OPTIONS=--experimental-vm-modules TZ=UTC jest --config jest.config.cjs --runTestsByPath src/node/quotes.gleam.test.ts",
+    "clean": "rm -rf build"
+  }
+}

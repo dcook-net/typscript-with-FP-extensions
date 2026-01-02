@@ -1,0 +1,15 @@
+{
+  "name": "rescript-sample",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "rescript:build": "rescript build -with-deps",
+    "rescript:clean": "rescript clean",
+    "build": "npm run rescript:build",
+    "start": "npm run build && ts-node --project ../../tsconfig.json src/node/server.ts",
+    "test": "npm run rescript:build && node src/core/QuoteWorkflowTest.bs.js"
+  },
+  "devDependencies": {
+    "rescript": "^11.1.0"
+  }
+}

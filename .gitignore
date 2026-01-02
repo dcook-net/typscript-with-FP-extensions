@@ -1,0 +1,23 @@
+# Node / JS general
+node_modules/
+dist/
+/build/
+coverage/
+
+# IDE
+.idea/
+.DS_Store
+
+# Fable (.NET)
+fable/bin/
+fable/obj/
+
+# PureScript
+purescript/.spago/
+purescript/output/
+
+# ReScript
+rescript/lib/
+
+# Gleam
+gleam/build/
