@@ -13,6 +13,9 @@ module QuoteWorkflow =
     mkError field code message |> Validation.error
 
   let private invalidFormatCode = "INVALID_FORMAT"
+  let private requiredCode = "REQUIRED"
+  let private outOfRangeCode = "OUT_OF_RANGE"
+  let private underageCode = "UNDERAGE"
 
   let private promoCodeMinLength = 4
   let private promoCodeMaxLength = 10
@@ -28,7 +31,7 @@ module QuoteWorkflow =
     s |> Seq.forall isUpperAlphaNumeric
 
   let private (|PromoLengthOutOfRange|_|) length =
-    if length < promoCodeMinLength || length > promoCodeMaxLength then Some () else None
+    if length < promoCodeMinLength || length > promoCodeMaxLength then Some else None
 
   let private (|PromoHasInvalidChars|PromoCharsValid|) (code: string) =
     if hasOnlyUpperAlphaNumeric code then
@@ -40,7 +43,7 @@ module QuoteWorkflow =
     value
     |> trimmedOrNone
     |> function
-      | None -> invalidField field "REQUIRED" "Field is required"
+      | None -> invalidField field requiredCode "Field is required"
       | Some trimmed -> Validation.ok trimmed
 
   let private validateVehicleValue (value: decimal) : Result<decimal, ValidationError list> =
@@ -106,7 +109,7 @@ module QuoteWorkflow =
              | _ ->
                  invalidField
                    "dateOfBirth"
-                   "UNDERAGE"
+                   underageCode
                    "Customer must be at least 18 years old")
 
   let private isOnOrAfter (a: DateString) (b: DateString) =
@@ -115,9 +118,9 @@ module QuoteWorkflow =
   let private isOnOrBefore (a: DateString) (b: DateString) =
     String.CompareOrdinal(a, b) <= 0
 
-  let (|InvalidStartDateFormat|StartDateInThePast|StartDateTooFarInFuture|ValidStartDate|) (env: Env, startDate: DateString) =
+  let (|InvalidDateFormat|StartDateInThePast|StartDateTooFarInFuture|ValidStartDate|) (env: Env, startDate: DateString) =
     if startDate.Length <> 10 then
-      InvalidStartDateFormat
+      InvalidDateFormat
     elif not (isOnOrAfter startDate env.Today) then
       StartDateInThePast
     elif not (isOnOrBefore startDate env.MaxStartDate) then
@@ -129,19 +132,19 @@ module QuoteWorkflow =
     let invalidStartDate = invalidField "startDate"
 
     match env, startDate with
-    | InvalidStartDateFormat ->
+    | InvalidDateFormat ->
         invalidStartDate
           invalidFormatCode
           "Start date must be YYYY-MM-DD"
 
     | StartDateInThePast ->
         invalidStartDate
-          "OUT_OF_RANGE"
+          outOfRangeCode
           "Start date cannot be in the past"
 
     | StartDateTooFarInFuture ->
         invalidStartDate
-          "OUT_OF_RANGE"
+          outOfRangeCode
           "Start date cannot be more than 30 days in the future"
 
     | ValidStartDate ->
@@ -154,7 +157,7 @@ module QuoteWorkflow =
       | None ->
           invalidField
             "correlationId"
-            "REQUIRED"
+            requiredCode
             "Correlation ID is required"
       | Some trimmed ->
           Validation.ok trimmed
@@ -191,14 +194,10 @@ module QuoteWorkflow =
 
   let handle (env: Env) (dto: RequestDto) : WorkflowStep =
     match parseRequest env dto with
-    | Ok validDto ->
-        let command : PricingCommand =
-          { CustomerId = validDto.CustomerId
-            ProductCode = validDto.ProductCode }
-
-        NeedsPricing command
+    | Ok validrequest ->
+        { CustomerId = validrequest.CustomerId
+          ProductCode = validrequest.ProductCode }
+        |> NeedsPricing 
 
     | Result.Error errors ->
-        let result : DomainResult =
-          errors |> ValidationFailed |> DomainResult.Error
-        Completed result
+      errors |> ValidationFailed |> DomainResult.Error |> Completed
