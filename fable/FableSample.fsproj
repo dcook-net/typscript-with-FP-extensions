@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <GenerateProgramFile>false</GenerateProgramFile>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="src/Domain/QuoteTypes.fs" />
+    <Compile Include="src/Domain/Validation.fs" />
+    <Compile Include="src/Domain/QuoteWorkflow.fs" />
+    <Compile Include="src/Infrastructure/PricingService.fs" />
+    <Compile Include="src/Infrastructure/HttpWorkflow.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Fable.Core" Version="4.0.0" />
+    <PackageReference Include="FsToolkit.ErrorHandling" Version="*" />
+  </ItemGroup>
+
+</Project>

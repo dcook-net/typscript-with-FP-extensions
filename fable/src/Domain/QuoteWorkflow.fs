@@ -1,0 +1,201 @@
+namespace FableSample.Domain
+
+open System
+
+open FableSample.Domain
+
+module QuoteWorkflow =
+  
+  let private mkError field code message : ValidationError =
+    { Field = field; Code = code; Message = message }
+
+  let private invalidField field code message : Validation<'a> =
+    mkError field code message |> Validation.invalid
+
+  let private invalidFormatCode = "INVALID_FORMAT"
+
+  let private trimmedOrNone (value: string) : string option =
+    let trimmed = value.Trim()
+    if String.IsNullOrWhiteSpace trimmed then None else Some trimmed
+
+  let private isUpperAlphaNumeric (c: char) =
+    Char.IsDigit c || (Char.IsLetter c && Char.IsUpper c)
+
+  let private hasOnlyUpperAlphaNumeric (s: string) =
+    s |> Seq.forall isUpperAlphaNumeric
+
+  let private (|PromoLengthOutOfRange|_|) length =
+    if length < 4 || length > 10 then Some () else None
+
+  let private (|PromoHasInvalidChars|PromoCharsValid|) (code: string) =
+    if hasOnlyUpperAlphaNumeric code then
+      PromoCharsValid
+    else
+      PromoHasInvalidChars
+
+  let private validateNonEmpty field (value: string) : Validation<string> =
+    value
+    |> trimmedOrNone
+    |> function
+      | None -> invalidField field "REQUIRED" "Field is required"
+      | Some trimmed -> Validation.valid trimmed
+
+  let private validateVehicleValue (value: decimal) : Validation<decimal> =
+    if value > 0M then
+      Validation.valid value
+    else
+      invalidField
+        "risk.vehicleValue"
+        "MUST_BE_POSITIVE"
+        "Vehicle value must be greater than zero"
+
+  let private validateRisk (risk: Risk) : Validation<Risk> =
+    Validation.validation {
+      let! postcode = validateNonEmpty "risk.postcode" risk.Postcode
+      and! vehicleValue = validateVehicleValue risk.VehicleValue
+
+      return
+        { Postcode = postcode
+          VehicleValue = vehicleValue
+          HasPreviousClaims = risk.HasPreviousClaims }
+    }
+
+  let private validatePromoCode (promo: string option) : Validation<string option> =
+    match promo with
+    | None -> Validation.valid None
+    | Some code ->
+        let trimmedPromoCode = code.Trim()
+        let invalidPromoCode = invalidField "promoCode" invalidFormatCode
+
+        match trimmedPromoCode.Length, trimmedPromoCode with
+        | 0, _ ->
+            Validation.valid None
+
+        | PromoLengthOutOfRange, _ ->
+            invalidPromoCode "Promo code must be 4 to 10 characters"
+
+        | _, PromoHasInvalidChars ->
+            invalidPromoCode "Promo code must use A-Z and 0-9 only"
+
+        | _, PromoCharsValid ->
+            trimmedPromoCode |> Some |> Validation.valid
+
+  let private parseYear field (value: string) : Validation<int> =
+    match Int32.TryParse value with
+    | true, year -> Validation.valid year
+    | _ -> invalidField field invalidFormatCode "Year must be numeric"
+
+  let private validateDateOfBirth (env: Env) (dob: DateString) : Validation<DateString> =
+    match dob.Length with
+    | len when len <> 10 ->
+        invalidField
+          "dateOfBirth"
+          invalidFormatCode
+          "Date of birth must be YYYY-MM-DD"
+
+    | _ ->
+        dob.Substring(0, 4)
+        |> parseYear "dateOfBirth"
+        |> Validation.andThen (fun year ->
+             match env.TodayYear - year with
+             | age when age >= 18 ->
+                 Validation.valid dob
+             | _ ->
+                 invalidField
+                   "dateOfBirth"
+                   "UNDERAGE"
+                   "Customer must be at least 18 years old")
+
+  let private isOnOrAfter (a: DateString) (b: DateString) =
+    String.CompareOrdinal(a, b) >= 0
+
+  let private isOnOrBefore (a: DateString) (b: DateString) =
+    String.CompareOrdinal(a, b) <= 0
+
+  let (|InvalidStartDateFormat|StartDateInThePast|StartDateTooFarInFuture|ValidStartDate|) (env: Env, startDate: DateString) =
+    if startDate.Length <> 10 then
+      InvalidStartDateFormat
+    elif not (isOnOrAfter startDate env.Today) then
+      StartDateInThePast
+    elif not (isOnOrBefore startDate env.MaxStartDate) then
+      StartDateTooFarInFuture
+    else
+      ValidStartDate
+
+  let private validateStartDate (env: Env) (startDate: DateString) : Validation<DateString> =
+    let invalidStartDate = invalidField "startDate"
+
+    match env, startDate with
+    | InvalidStartDateFormat ->
+        invalidStartDate
+          invalidFormatCode
+          "Start date must be YYYY-MM-DD"
+
+    | StartDateInThePast ->
+        invalidStartDate
+          "OUT_OF_RANGE"
+          "Start date cannot be in the past"
+
+    | StartDateTooFarInFuture ->
+        invalidStartDate
+          "OUT_OF_RANGE"
+          "Start date cannot be more than 30 days in the future"
+
+    | ValidStartDate ->
+        Validation.valid startDate
+
+  let private validateCorrelationId (value: string) : Validation<string> =
+    value
+    |> trimmedOrNone
+    |> function
+      | None ->
+          invalidField
+            "correlationId"
+            "REQUIRED"
+            "Correlation ID is required"
+      | Some trimmed ->
+          Validation.valid trimmed
+
+  let private parseRequest (env: Env) (dto: RequestDto) : Validation<RequestDto> =
+    Validation.validation {
+      let! customerId     = validateNonEmpty "customerId" dto.CustomerId
+      and! productCode    = validateNonEmpty "productCode" dto.ProductCode
+      and! startDate      = validateStartDate env dto.StartDate
+      and! dateOfBirth    = validateDateOfBirth env dto.DateOfBirth
+      and! risk           = validateRisk dto.Risk
+      and! promo          = validatePromoCode dto.PromoCode
+      and! correlationId  = validateCorrelationId dto.CorrelationId
+
+      return
+        { CustomerId = customerId
+          ProductCode = productCode
+          StartDate = startDate
+          DateOfBirth = dateOfBirth
+          Risk = risk
+          PromoCode = promo
+          CorrelationId = correlationId }
+    }
+
+  let private mapDownstream (outcome: DownstreamOutcome) : DomainResult =
+    match outcome with
+    | DownstreamOk quote -> Quoted quote
+    | DownstreamNotFound -> Error QuoteNotFound
+    | DownstreamInvalidState -> Error InvalidState
+    | DownstreamTransportError message -> Error(UpstreamUnavailable message)
+
+  let completeWithDownstream (outcome: DownstreamOutcome) : DomainResult =
+    mapDownstream outcome
+
+  let handle (env: Env) (dto: RequestDto) : WorkflowStep =
+    match parseRequest env dto with
+    | Ok validDto ->
+        let command : PricingCommand =
+          { CustomerId = validDto.CustomerId
+            ProductCode = validDto.ProductCode }
+
+        NeedsPricing command
+
+    | Result.Error errors ->
+        let result : DomainResult =
+          errors |> ValidationFailed |> DomainResult.Error
+        Completed result
