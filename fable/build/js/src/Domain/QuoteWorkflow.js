@@ -76,7 +76,7 @@ function validateNonEmpty(field, value) {
 
 function validateVehicleValue(value) {
     if (compare(value, fromParts(0, 0, 0, false, 0)) > 0) {
-        return new FSharpResult$2(0, [value]);
+        throw 1;
     }
     else {
         return invalidField("risk.vehicleValue", "MUST_BE_POSITIVE", "Vehicle value must be greater than zero");
@@ -112,31 +112,31 @@ function validatePromoCode(promo) {
         const invalidPromoCode = (message) => invalidField("promoCode", invalidFormatCode, message);
         const matchValue = trimmedPromoCode.length | 0;
         if (matchValue === 0) {
-            return new FSharpResult$2(0, [undefined]);
+            throw 1;
         }
         else if ($007CPromoLengthOutOfRange$007C_$007C(matchValue) != null) {
             return invalidPromoCode("Promo code must be 4 to 10 characters");
         }
         else if ($007CPromoHasInvalidChars$007CPromoCharsValid$007C(trimmedPromoCode).tag === 1) {
-            return new FSharpResult$2(0, [trimmedPromoCode]);
+            return (() => {
+                throw 1;
+            })()(trimmedPromoCode);
         }
         else {
             return invalidPromoCode("Promo code must use A-Z and 0-9 only");
         }
     }
     else {
-        return new FSharpResult$2(0, [undefined]);
+        throw 1;
     }
 }
 
 function parseYear(field, value) {
-    let matchValue;
-    let outArg = 0;
-    matchValue = [tryParse(value, 511, false, 32, new FSharpRef(() => outArg, (v) => {
+    let outArg;
+    if (((outArg = 0, [tryParse(value, 511, false, 32, new FSharpRef(() => outArg, (v) => {
         outArg = (v | 0);
-    })), outArg];
-    if (matchValue[0]) {
-        return new FSharpResult$2(0, [matchValue[1]]);
+    })), outArg]))[0]) {
+        throw 1;
     }
     else {
         return invalidField(field, invalidFormatCode, "Year must be numeric");
@@ -153,7 +153,7 @@ function validateDateOfBirth(env, dob) {
             return new FSharpResult$2(1, [input_2.fields[0]]);
         }
         else if ((env.TodayYear - input_2.fields[0]) >= 18) {
-            return new FSharpResult$2(0, [dob]);
+            throw 1;
         }
         else {
             return invalidField("dateOfBirth", "UNDERAGE", "Customer must be at least 18 years old");
@@ -193,7 +193,7 @@ function validateStartDate(env, startDate) {
         case 2:
             return invalidStartDate("OUT_OF_RANGE", "Start date cannot be more than 30 days in the future");
         case 3:
-            return new FSharpResult$2(0, [startDate]);
+            throw 1;
         default:
             return invalidStartDate(invalidFormatCode, "Start date must be YYYY-MM-DD");
     }
@@ -202,7 +202,8 @@ function validateStartDate(env, startDate) {
 function validateCorrelationId(value) {
     const _arg = trimmedOrNone(value);
     if (_arg != null) {
-        return new FSharpResult$2(0, [_arg]);
+        const trimmed = _arg;
+        throw 1;
     }
     else {
         return invalidField("correlationId", "REQUIRED", "Correlation ID is required");
