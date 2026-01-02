@@ -10,6 +10,38 @@ pub type Risk {
 
 pub type DateString = String
 
+pub type CustomerId {
+  CustomerId(value: String)
+}
+
+pub type ProductCode {
+  ProductCode(value: String)
+}
+
+pub type CorrelationId {
+  CorrelationId(value: String)
+}
+
+pub type QuoteReference {
+  QuoteReference(value: String)
+}
+
+pub type StartDate {
+  StartDate(value: DateString)
+}
+
+pub type DateOfBirth {
+  DateOfBirth(value: DateString)
+}
+
+pub type ExpiryDate {
+  ExpiryDate(value: DateString)
+}
+
+pub type PromoCode {
+  PromoCode(value: String)
+}
+
 pub type RequestDto {
   RequestDto(
     customer_id: String,
@@ -24,13 +56,13 @@ pub type RequestDto {
 
 pub type ValidRequest {
   ValidRequest(
-    customer_id: String,
-    product_code: String,
-    start_date: DateString,
-    date_of_birth: DateString,
+    customer_id: CustomerId,
+    product_code: ProductCode,
+    start_date: StartDate,
+    date_of_birth: DateOfBirth,
     risk: Risk,
-    promo_code: Option(String),
-    correlation_id: String,
+    promo_code: Option(PromoCode),
+    correlation_id: CorrelationId,
   )
 }
 
@@ -44,18 +76,26 @@ pub type Decision {
 pub type QuoteResponse {
   QuoteResponse(
     status: String,
-    quote_reference: String,
+    quote_reference: QuoteReference,
     price: Float,
     currency: String,
-    expires_at: String,
+    expires_at: ExpiryDate,
     decisions: List(Decision),
   )
+}
+
+pub type ValidationCode {
+  Required
+  InvalidFormat
+  OutOfRange
+  Underage
+  MustBePositive
 }
 
 pub type ValidationError {
   ValidationError(
     field: String,
-    code: String,
+    code: ValidationCode,
     message: String,
   )
 }
@@ -82,8 +122,8 @@ pub type DomainResult {
 
 pub type PricingCommand {
   PricingCommand(
-    customer_id: String,
-    product_code: String,
+    customer_id: CustomerId,
+    product_code: ProductCode,
   )
 }
 

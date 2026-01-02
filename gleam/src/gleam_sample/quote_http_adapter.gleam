@@ -51,8 +51,22 @@ fn decisions_to_body(decisions decisions: List(qt.Decision)) -> List(DecisionBod
   list.map(decisions, decision_to_body)
 }
 
+fn validation_code_to_string(code code: qt.ValidationCode) -> String {
+  case code {
+    qt.Required -> "REQUIRED"
+    qt.InvalidFormat -> "INVALID_FORMAT"
+    qt.OutOfRange -> "OUT_OF_RANGE"
+    qt.Underage -> "UNDERAGE"
+    qt.MustBePositive -> "MUST_BE_POSITIVE"
+  }
+}
+
 fn validation_error_to_body(error error: qt.ValidationError) -> ValidationErrorBody {
-  ValidationErrorBody(field: error.field, code: error.code, message: error.message)
+  ValidationErrorBody(
+    field: error.field,
+    code: validation_code_to_string(code: error.code),
+    message: error.message,
+  )
 }
 
 fn validation_errors_to_body(errors errors: List(qt.ValidationError)) -> List(ValidationErrorBody) {
@@ -62,10 +76,10 @@ fn validation_errors_to_body(errors errors: List(qt.ValidationError)) -> List(Va
 fn quote_to_body(quote quote: qt.QuoteResponse) -> HttpBody {
   HttpBody(
     status: quote.status,
-    quote_reference: quote.quote_reference,
+    quote_reference: quote.quote_reference.value,
     price: quote.price,
     currency: quote.currency,
-    expires_at: quote.expires_at,
+    expires_at: quote.expires_at.value,
     decisions: decisions_to_body(decisions: quote.decisions),
     error_code: "",
     message: "",

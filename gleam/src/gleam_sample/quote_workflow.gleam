@@ -16,10 +16,10 @@ pub type Env {
 
 const promo_code_min_length = 4
 const promo_code_max_length = 10
-const invalid_format_code: String = "INVALID_FORMAT"
-const required_code: String = "REQUIRED"
-const out_of_range_code: String = "OUT_OF_RANGE"
-const underage_code: String = "UNDERAGE"
+const invalid_format_code = qt.InvalidFormat
+const required_code = qt.Required
+const out_of_range_code = qt.OutOfRange
+const underage_code = qt.Underage
 
 fn promo_length_message() -> String {
   "Promo code must be "
@@ -29,11 +29,11 @@ fn promo_length_message() -> String {
   <> " characters"
 }
 
-fn make_error(field field: String, code code: String, message message: String) -> qt.ValidationError {
+fn make_error(field field: String, code code: qt.ValidationCode, message message: String) -> qt.ValidationError {
   qt.ValidationError(field: field, code: code, message: message)
 }
 
-fn invalid_field(field field: String, code code: String, message message: String) -> v.Validation(a) {
+fn invalid_field(field field: String, code code: qt.ValidationCode, message message: String) -> v.Validation(a) {
   v.invalid(make_error(field: field, code: code, message: message))
 }
 
@@ -52,7 +52,7 @@ fn validate_vehicle_value(value value: Float) -> v.Validation(Float) {
     False ->
       invalid_field(
         field: "risk.vehicleValue",
-        code: "MUST_BE_POSITIVE",
+        code: qt.MustBePositive,
         message: "Vehicle value must be greater than zero",
       )
   }
@@ -76,7 +76,7 @@ fn validate_risk(risk risk: qt.Risk) -> v.Validation(qt.Risk) {
   |> v.apply(v_vehicle_value)
 }
 
-fn validate_promo_code(raw_promo raw_promo: String) -> v.Validation(Option(String)) {
+fn validate_promo_code(raw_promo raw_promo: String) -> v.Validation(Option(qt.PromoCode)) {
   let trimmed = string.trim(raw_promo)
   let len = string.length(trimmed)
 
@@ -95,7 +95,7 @@ fn validate_promo_code(raw_promo raw_promo: String) -> v.Validation(Option(Strin
           let upper = string.uppercase(trimmed)
 
           case upper == trimmed {
-            True -> trimmed |> Some |> v.valid
+            True -> trimmed |> qt.PromoCode |> Some |> v.valid
             False ->
               invalid_field(
                 field: "promoCode",
@@ -115,7 +115,7 @@ fn parse_year(field field: String, value value: String) -> v.Validation(Int) {
   }
 }
 
-fn validate_date_of_birth(env env: Env, dob dob: qt.DateString) -> v.Validation(qt.DateString) {
+fn validate_date_of_birth(env env: Env, dob dob: qt.DateString) -> v.Validation(qt.DateOfBirth) {
   case string.length(dob) {
     10 -> {
       let year_str = string.slice(from: dob, at_index: 0, length: 4)
@@ -125,7 +125,7 @@ fn validate_date_of_birth(env env: Env, dob dob: qt.DateString) -> v.Validation(
         let age_years = env.today_year - year
 
         case age_years >= 18 {
-          True -> v.valid(dob)
+          True -> v.valid(qt.DateOfBirth(dob))
           False ->
             invalid_field(
               field: "dateOfBirth",
@@ -161,7 +161,7 @@ fn is_on_or_before(a a: qt.DateString, b b: qt.DateString) -> Bool {
   }
 }
 
-fn validate_start_date(env env: Env, start_date start_date: qt.DateString) -> v.Validation(qt.DateString) {
+fn validate_start_date(env env: Env, start_date start_date: qt.DateString) -> v.Validation(qt.StartDate) {
   case string.length(start_date) {
     10 -> {
       case is_on_or_after(a: start_date, b: env.today) {
@@ -181,7 +181,7 @@ fn validate_start_date(env env: Env, start_date start_date: qt.DateString) -> v.
                 message: "Start date cannot be more than 30 days in the future",
               )
 
-            True -> v.valid(start_date)
+            True -> v.valid(qt.StartDate(start_date))
           }
       }
     }
@@ -212,20 +212,23 @@ fn validate_correlation_id(value value: String) -> v.Validation(String) {
 
 pub fn parse_request(env env: Env, dto dto: qt.RequestDto) -> v.Validation(qt.ValidRequest) {
   let v_customer_id = validate_non_empty(field: "customerId", value: dto.customer_id)
+    |> v.map(qt.CustomerId)
   let v_product_code = validate_non_empty(field: "productCode", value: dto.product_code)
+    |> v.map(qt.ProductCode)
   let v_start_date = validate_start_date(env: env, start_date: dto.start_date)
   let v_dob = validate_date_of_birth(env: env, dob: dto.date_of_birth)
   let v_risk = validate_risk(risk: dto.risk)
   let v_promo = validate_promo_code(raw_promo: dto.promo_code)
   let v_correlation_id = validate_correlation_id(value: dto.correlation_id)
+    |> v.map(qt.CorrelationId)
 
-  let make_valid_request = fn(customer_id: String) {
-    fn(product_code: String) {
-      fn(start_date: qt.DateString) {
-        fn(date_of_birth: qt.DateString) {
+  let make_valid_request = fn(customer_id: qt.CustomerId) {
+    fn(product_code: qt.ProductCode) {
+      fn(start_date: qt.StartDate) {
+        fn(date_of_birth: qt.DateOfBirth) {
           fn(risk: qt.Risk) {
-            fn(promo_code: Option(String)) {
-              fn(correlation_id: String) {
+            fn(promo_code: Option(qt.PromoCode)) {
+              fn(correlation_id: qt.CorrelationId) {
                 qt.ValidRequest(
                   customer_id: customer_id,
                   product_code: product_code,

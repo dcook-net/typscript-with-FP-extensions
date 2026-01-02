@@ -16,6 +16,8 @@ fable/obj/
 purescript/.spago/
 purescript/output/
 
+.psc-ide-port
+
 # ReScript
 rescript/lib/
 
