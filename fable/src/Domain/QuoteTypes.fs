@@ -4,6 +4,10 @@ open System
 
 type DateString = string
 
+type CustomerId = CustomerId of string
+type ProductCode = ProductCode of string
+type CorrelationId = CorrelationId of string
+
 type Risk =
   { Postcode: string
     VehicleValue: decimal
@@ -19,13 +23,13 @@ type RequestDto =
     CorrelationId: string }
 
 type ValidRequest =
-  { CustomerId: string
-    ProductCode: string
+  { CustomerId: CustomerId
+    ProductCode: ProductCode
     StartDate: DateString
     DateOfBirth: DateString
     Risk: Risk
     PromoCode: string option
-    CorrelationId: string }
+    CorrelationId: CorrelationId }
 
 type ValidationError =
   { Field: string
@@ -41,8 +45,8 @@ type QuoteResponse =
     Decisions: string list }
 
 type PricingCommand =
-  { CustomerId: string
-    ProductCode: string }
+  { CustomerId: CustomerId
+    ProductCode: ProductCode }
 
 type DownstreamOutcome =
   | DownstreamOk of QuoteResponse

@@ -48,43 +48,47 @@ module HttpWorkflow =
       message = message
       errors = [||] }
 
+  let private okBody (quote: QuoteResponse) : HttpBody =
+    { status = quote.Status
+      quoteReference = quote.QuoteReference
+      price = float quote.Price
+      currency = quote.Currency
+      expiresAt = quote.ExpiresAt
+      decisions = quote.Decisions |> List.toArray
+      errorCode = ""
+      message = ""
+      errors = [||] }
+
+  let private validationErrorBody (errors: ValidationError list) : HttpBody =
+    let httpErrors =
+      errors
+      |> List.map (fun e ->
+           { field = e.Field
+             code = e.Code
+             message = e.Message })
+      |> List.toArray
+
+    { status = ""
+      quoteReference = ""
+      price = 0.0
+      currency = ""
+      expiresAt = ""
+      decisions = [||]
+      errorCode = "VALIDATION_FAILED"
+      message = ""
+      errors = httpErrors }
+
   let private toHttpResult (result: DomainResult) : HttpResult =
     match result with
     | Quoted quote ->
         { status = 200
-          body =
-            { status = quote.Status
-              quoteReference = quote.QuoteReference
-              price = float quote.Price
-              currency = quote.Currency
-              expiresAt = quote.ExpiresAt
-              decisions = quote.Decisions |> List.toArray
-              errorCode = ""
-              message = ""
-              errors = [||] } }
+          body = okBody quote }
 
     | Error error ->
         match error with
         | ValidationFailed errors ->
-            let httpErrors =
-              errors
-              |> List.map (fun e ->
-                   { field = e.Field
-                     code = e.Code
-                     message = e.Message })
-              |> List.toArray
-
             { status = 400
-              body =
-                { status = ""
-                  quoteReference = ""
-                  price = 0.0
-                  currency = ""
-                  expiresAt = ""
-                  decisions = [||]
-                  errorCode = "VALIDATION_FAILED"
-                  message = ""
-                  errors = httpErrors } }
+              body = validationErrorBody errors }
 
         | QuoteNotFound ->
             { status = 404

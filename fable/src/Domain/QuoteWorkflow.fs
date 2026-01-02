@@ -173,13 +173,13 @@ module QuoteWorkflow =
       and! correlationId  = validateCorrelationId dto.CorrelationId
 
       return
-        { CustomerId = customerId
-          ProductCode = productCode
+        { CustomerId = CustomerId customerId
+          ProductCode = ProductCode productCode
           StartDate = startDate
           DateOfBirth = dateOfBirth
           Risk = risk
           PromoCode = promo
-          CorrelationId = correlationId }
+          CorrelationId = CorrelationId correlationId }
     }
 
   let private mapDownstream (outcome: DownstreamOutcome) : DomainResult =

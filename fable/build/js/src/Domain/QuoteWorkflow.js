@@ -1,4 +1,4 @@
-import { PricingCommand, WorkflowStep, DomainResult, DomainError, ValidRequest, Risk, ValidationError } from "./QuoteTypes.js";
+import { PricingCommand, WorkflowStep, DomainResult, DomainError, ValidRequest, CorrelationId, ProductCode, CustomerId, Risk, ValidationError } from "./QuoteTypes.js";
 import { append, singleton } from "../../fable_modules/fable-library-js.4.28.0/List.js";
 import { FSharpResult$2 } from "../../fable_modules/fable-library-js.4.28.0/Result.js";
 import { compareOrdinal, substring, printf, toText, isNullOrWhiteSpace } from "../../fable_modules/fable-library-js.4.28.0/String.js";
@@ -292,7 +292,7 @@ function parseRequest(env, dto) {
         return new FSharpResult$2(1, [input_2.fields[0]]);
     }
     else {
-        return new FSharpResult$2(0, [(_arg = input_2.fields[0], new ValidRequest(_arg[0], _arg[1][0], _arg[1][1][0], _arg[1][1][1][0], _arg[1][1][1][1][0], _arg[1][1][1][1][1][0], _arg[1][1][1][1][1][1]))]);
+        return new FSharpResult$2(0, [(_arg = input_2.fields[0], new ValidRequest(new CustomerId(_arg[0]), new ProductCode(_arg[1][0]), _arg[1][1][0], _arg[1][1][1][0], _arg[1][1][1][1][0], _arg[1][1][1][1][1][0], new CorrelationId(_arg[1][1][1][1][1][1])))]);
     }
 }
 

@@ -8,20 +8,23 @@ module PricingService =
       async {
         do! Async.Sleep 50
 
+        let (CustomerId customerId) = command.CustomerId
+        let (ProductCode productCode) = command.ProductCode
+
         let baseQuote : QuoteResponse =
           { Status = "QUOTED"
-            QuoteReference = $"FABLE-{command.CustomerId}-{command.ProductCode}"
+            QuoteReference = $"FABLE-{customerId}-{productCode}"
             Price = 123.45M
             Currency = "GBP"
             ExpiresAt = maxStartDate
             Decisions = [] }
 
         return
-          if command.ProductCode = "NOT_FOUND" then
+          if productCode = "NOT_FOUND" then
             DownstreamNotFound
-          elif command.ProductCode = "INVALID_STATE" then
+          elif productCode = "INVALID_STATE" then
             DownstreamInvalidState
-          elif command.ProductCode = "TIMEOUT" then
+          elif productCode = "TIMEOUT" then
             DownstreamTransportError "Simulated timeout"
           else
             DownstreamOk baseQuote

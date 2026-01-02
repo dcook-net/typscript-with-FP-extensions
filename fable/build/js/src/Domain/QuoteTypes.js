@@ -1,5 +1,50 @@
-import { Union, Record } from "../../fable_modules/fable-library-js.4.28.0/Types.js";
-import { int32_type, union_type, list_type, option_type, record_type, bool_type, decimal_type, string_type } from "../../fable_modules/fable-library-js.4.28.0/Reflection.js";
+import { Record, Union } from "../../fable_modules/fable-library-js.4.28.0/Types.js";
+import { int32_type, list_type, option_type, record_type, bool_type, decimal_type, union_type, string_type } from "../../fable_modules/fable-library-js.4.28.0/Reflection.js";
+
+export class CustomerId extends Union {
+    constructor(Item) {
+        super();
+        this.tag = 0;
+        this.fields = [Item];
+    }
+    cases() {
+        return ["CustomerId"];
+    }
+}
+
+export function CustomerId_$reflection() {
+    return union_type("FableSample.Domain.CustomerId", [], CustomerId, () => [[["Item", string_type]]]);
+}
+
+export class ProductCode extends Union {
+    constructor(Item) {
+        super();
+        this.tag = 0;
+        this.fields = [Item];
+    }
+    cases() {
+        return ["ProductCode"];
+    }
+}
+
+export function ProductCode_$reflection() {
+    return union_type("FableSample.Domain.ProductCode", [], ProductCode, () => [[["Item", string_type]]]);
+}
+
+export class CorrelationId extends Union {
+    constructor(Item) {
+        super();
+        this.tag = 0;
+        this.fields = [Item];
+    }
+    cases() {
+        return ["CorrelationId"];
+    }
+}
+
+export function CorrelationId_$reflection() {
+    return union_type("FableSample.Domain.CorrelationId", [], CorrelationId, () => [[["Item", string_type]]]);
+}
 
 export class Risk extends Record {
     constructor(Postcode, VehicleValue, HasPreviousClaims) {
@@ -45,7 +90,7 @@ export class ValidRequest extends Record {
 }
 
 export function ValidRequest_$reflection() {
-    return record_type("FableSample.Domain.ValidRequest", [], ValidRequest, () => [["CustomerId", string_type], ["ProductCode", string_type], ["StartDate", string_type], ["DateOfBirth", string_type], ["Risk", Risk_$reflection()], ["PromoCode", option_type(string_type)], ["CorrelationId", string_type]]);
+    return record_type("FableSample.Domain.ValidRequest", [], ValidRequest, () => [["CustomerId", CustomerId_$reflection()], ["ProductCode", ProductCode_$reflection()], ["StartDate", string_type], ["DateOfBirth", string_type], ["Risk", Risk_$reflection()], ["PromoCode", option_type(string_type)], ["CorrelationId", CorrelationId_$reflection()]]);
 }
 
 export class ValidationError extends Record {
@@ -86,7 +131,7 @@ export class PricingCommand extends Record {
 }
 
 export function PricingCommand_$reflection() {
-    return record_type("FableSample.Domain.PricingCommand", [], PricingCommand, () => [["CustomerId", string_type], ["ProductCode", string_type]]);
+    return record_type("FableSample.Domain.PricingCommand", [], PricingCommand, () => [["CustomerId", CustomerId_$reflection()], ["ProductCode", ProductCode_$reflection()]]);
 }
 
 export class DownstreamOutcome extends Union {
