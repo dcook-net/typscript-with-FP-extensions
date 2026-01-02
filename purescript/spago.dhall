@@ -2,14 +2,15 @@
 , dependencies =
   [ "aff"
   , "argonaut-core"
-  , "arrays"
   , "effect"
   , "foreign-object"
   , "integers"
   , "maybe"
+  , "either"
   , "prelude"
   , "strings"
   , "tuples"
+  , "validation"
   ]
 , packages = ./packages.dhall
 , sources = [ "src/**/*.purs" ]

@@ -7,11 +7,19 @@ module Domain.QuoteWorkflow
 
 import Prelude
 
+import Data.Either (Either(..))
 import Data.Int as Int
 import Data.Maybe (Maybe(..))
 import Data.String as String
+import Data.Validation.Semigroup as V
 import Domain.QuoteTypes
   ( DateString
+  , CustomerId(..)
+  , ProductCode(..)
+  , CorrelationId(..)
+  , StartDate(..)
+  , DateOfBirth(..)
+  , PromoCode(..)
   , DomainError(..)
   , DomainResult(..)
   , DownstreamOutcome(..)
@@ -20,16 +28,15 @@ import Domain.QuoteTypes
   , Risk
   , ValidRequest
   , ValidationError
+  , ValidationCode(..)
   , QuoteResponse
   , WorkflowStep(..)
   )
 import Domain.Validation
-  ( Validation(..)
+  ( Validation
   , ValidationResult
   , valid
   , invalid
-  , map
-  , apply
   , andThen
   )
 
@@ -41,17 +48,17 @@ type Env =
   , maxStartDate :: DateString
   }
 
-invalidFormatCode :: String
-invalidFormatCode = "INVALID_FORMAT"
+invalidFormatCode :: ValidationCode
+invalidFormatCode = InvalidFormat
 
-requiredCode :: String
-requiredCode = "REQUIRED"
+requiredCode :: ValidationCode
+requiredCode = Required
 
-outOfRangeCode :: String
-outOfRangeCode = "OUT_OF_RANGE"
+outOfRangeCode :: ValidationCode
+outOfRangeCode = OutOfRange
 
-underageCode :: String
-underageCode = "UNDERAGE"
+underageCode :: ValidationCode
+underageCode = Underage
 
 promoCodeMinLength :: Int
 promoCodeMinLength = 4
@@ -67,11 +74,11 @@ promoLengthMessage =
     <> show promoCodeMaxLength
     <> " characters"
 
-makeError :: String -> String -> String -> ValidationError
+makeError :: String -> ValidationCode -> String -> ValidationError
 makeError field code message =
   { field, code, message }
 
-invalidField :: forall a. String -> String -> String -> Validation a
+invalidField :: forall a. String -> ValidationCode -> String -> Validation a
 invalidField field code message = invalid (makeError field code message)
 
 validateNonEmpty :: String -> String -> Validation String
@@ -85,16 +92,17 @@ validateVehicleValue value =
   if value > 0.0 then
     valid value
   else
-    invalidField "risk.vehicleValue" "MUST_BE_POSITIVE" "Vehicle value must be greater than zero"
+    invalidField "risk.vehicleValue" MustBePositive "Vehicle value must be greater than zero"
 
 validateRisk :: Risk -> Validation Risk
 validateRisk risk =
-  case validateNonEmpty "risk.postcode" risk.postcode, validateVehicleValue risk.vehicleValue of
-    Valid postcode, Valid vehicleValue ->
-      valid risk { postcode = postcode, vehicleValue = vehicleValue }
-    Invalid e1, Valid _ -> Invalid e1
-    Valid _, Invalid e2 -> Invalid e2
-    Invalid e1, Invalid e2 -> Invalid (e1 <> e2)
+  let
+    vPostcode = validateNonEmpty "risk.postcode" risk.postcode
+    vVehicleValue = validateVehicleValue risk.vehicleValue
+  in
+    valid (\postcode vehicleValue -> risk { postcode = postcode, vehicleValue = vehicleValue })
+      <*> vPostcode
+      <*> vVehicleValue
 
 parseYear :: String -> String -> Validation Int
 parseYear field value =
@@ -102,7 +110,7 @@ parseYear field value =
     Just year -> valid year
     Nothing -> invalidField field invalidFormatCode "Year must be numeric"
 
-validateDateOfBirth :: Env -> DateString -> Validation DateString
+validateDateOfBirth :: Env -> DateString -> Validation DateOfBirth
 validateDateOfBirth env dob =
   if String.length dob /= 10 then
     invalidField "dateOfBirth" invalidFormatCode "Date of birth must be YYYY-MM-DD"
@@ -113,7 +121,7 @@ validateDateOfBirth env dob =
       andThen (\year ->
         let ageYears = env.todayYear - year in
         if ageYears >= 18 then
-          valid dob
+          valid (DateOfBirth dob)
         else
           invalidField "dateOfBirth" underageCode "Customer must be at least 18 years old"
       ) (parseYear "dateOfBirth" yearStr)
@@ -124,7 +132,7 @@ isOnOrAfter a b = a >= b
 isOnOrBefore :: DateString -> DateString -> Boolean
 isOnOrBefore a b = a <= b
 
-validateStartDate :: Env -> DateString -> Validation DateString
+validateStartDate :: Env -> DateString -> Validation StartDate
 validateStartDate env startDate =
   if String.length startDate /= 10 then
     invalidField "startDate" invalidFormatCode "Start date must be YYYY-MM-DD"
@@ -133,7 +141,7 @@ validateStartDate env startDate =
   else if not (isOnOrBefore startDate env.maxStartDate) then
     invalidField "startDate" outOfRangeCode "Start date cannot be more than 30 days in the future"
   else
-    valid startDate
+    valid (StartDate startDate)
 
 validateCorrelationId :: String -> Validation String
 validateCorrelationId value =
@@ -143,7 +151,7 @@ validateCorrelationId value =
   else
     valid trimmed
 
-validatePromoCode :: Maybe String -> Validation (Maybe String)
+validatePromoCode :: Maybe String -> Validation (Maybe PromoCode)
 validatePromoCode promo =
   case promo of
     Nothing -> valid Nothing
@@ -158,18 +166,18 @@ validatePromoCode promo =
       else
         let upper = String.toUpper trimmed in
         if upper == trimmed then
-          valid (Just trimmed)
+          valid (Just (PromoCode trimmed))
         else
           invalidField "promoCode" invalidFormatCode "Promo code must use A-Z and 0-9 only"
 
 createValidRequest
-  :: String
-  -> String
-  -> DateString
-  -> DateString
+  :: CustomerId
+  -> ProductCode
+  -> StartDate
+  -> DateOfBirth
   -> Risk
-  -> Maybe String
-  -> String
+  -> Maybe PromoCode
+  -> CorrelationId
   -> ValidRequest
 createValidRequest customerId productCode startDate dateOfBirth risk promoCode correlationId =
   { customerId
@@ -184,22 +192,22 @@ createValidRequest customerId productCode startDate dateOfBirth risk promoCode c
 parseRequest :: Env -> RequestDto -> ValidationResult ValidRequest
 parseRequest env dto =
   let
-    vCustomerId = validateNonEmpty "customerId" dto.customerId
-    vProductCode = validateNonEmpty "productCode" dto.productCode
+    vCustomerId = CustomerId <$> validateNonEmpty "customerId" dto.customerId
+    vProductCode = ProductCode <$> validateNonEmpty "productCode" dto.productCode
     vStartDate = validateStartDate env dto.startDate
     vDob = validateDateOfBirth env dto.dateOfBirth
     vRisk = validateRisk dto.risk
     vPromo = validatePromoCode dto.promoCode
-    vCorrelationId = validateCorrelationId dto.correlationId
+    vCorrelationId = CorrelationId <$> validateCorrelationId dto.correlationId
   in
-    Valid createValidRequest
-      `apply` vCustomerId
-      `apply` vProductCode
-      `apply` vStartDate
-      `apply` vDob
-      `apply` vRisk
-      `apply` vPromo
-      `apply` vCorrelationId
+    valid createValidRequest
+      <*> vCustomerId
+      <*> vProductCode
+      <*> vStartDate
+      <*> vDob
+      <*> vRisk
+      <*> vPromo
+      <*> vCorrelationId
 
 mapDownstreamOutcome :: DownstreamOutcome -> DomainResult
 mapDownstreamOutcome outcome = case outcome of
@@ -213,8 +221,8 @@ completeWithDownstream = mapDownstreamOutcome
 
 handle :: Env -> RequestDto -> WorkflowStep
 handle env dto =
-  case parseRequest env dto of
-    Valid validRequest ->
+  case V.toEither (parseRequest env dto) of
+    Right validRequest ->
       let
         command :: PricingCommand
         command =
@@ -222,5 +230,5 @@ handle env dto =
           , productCode: validRequest.productCode
           }
       in NeedsPricing command
-    Invalid errors ->
+    Left errors ->
       Completed (Error (ValidationFailed errors))

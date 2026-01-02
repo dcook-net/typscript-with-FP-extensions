@@ -1,5 +1,5 @@
 module Domain.Validation
-  ( Validation(..)
+  ( Validation
   , ValidationResult
   , valid
   , invalid
@@ -11,41 +11,34 @@ module Domain.Validation
 
 import Prelude
 
-import Data.Array as Array
+import Data.Either (Either(..))
+import Data.Validation.Semigroup as V
 import Domain.QuoteTypes (ValidationError)
 
--- Validation that accumulates all errors instead of failing fast
+-- Validation that accumulates all errors instead of failing fast,
+-- backed by purescript-validation's V type.
 
-data Validation a
-  = Valid a
-  | Invalid (Array ValidationError)
-
--- Alias for readability in signatures
+type Validation a = V.V (Array ValidationError) a
 
 type ValidationResult a = Validation a
 
 valid :: forall a. a -> Validation a
-valid = Valid
+valid = pure
 
 invalid :: forall a. ValidationError -> Validation a
-invalid e = Invalid [ e ]
+invalid e = V.invalid [ e ]
 
 map :: forall a b. (a -> b) -> Validation a -> Validation b
-map f v = case v of
-  Valid x -> Valid (f x)
-  Invalid es -> Invalid es
+map f v = f <$> v
 
 apply :: forall a b. Validation (a -> b) -> Validation a -> Validation b
-apply vf vx = case vf, vx of
-  Valid f, Valid x -> Valid (f x)
-  Invalid e1, Valid _ -> Invalid e1
-  Valid _, Invalid e2 -> Invalid e2
-  Invalid e1, Invalid e2 -> Invalid (Array.concat [ e1, e2 ])
+apply = (<*>)
 
 andThen :: forall a b. (a -> Validation b) -> Validation a -> Validation b
-andThen f v = case v of
-  Valid x -> f x
-  Invalid es -> Invalid es
+andThen f v =
+  case V.toEither v of
+    Left errs -> V.invalid errs
+    Right x -> f x
 
 ignoreValue :: forall a. Validation a -> Validation Unit
 ignoreValue = map (const unit)

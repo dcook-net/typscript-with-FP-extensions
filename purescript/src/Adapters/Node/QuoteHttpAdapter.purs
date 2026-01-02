@@ -19,6 +19,9 @@ import Domain.QuoteTypes
   , RequestDto
   , QuoteResponse
   , ValidationError
+  , ValidationCode(..)
+  , QuoteReference(..)
+  , ExpiryDate(..)
   , WorkflowStep(..)
   )
 import Domain.QuoteWorkflow (Env, handle, completeWithDownstream)
@@ -31,26 +34,38 @@ type HttpResult =
   , body :: Json
   }
 
+validationCodeToString :: ValidationCode -> String
+validationCodeToString vc = case vc of
+  Required -> "REQUIRED"
+  InvalidFormat -> "INVALID_FORMAT"
+  OutOfRange -> "OUT_OF_RANGE"
+  Underage -> "UNDERAGE"
+  MustBePositive -> "MUST_BE_POSITIVE"
+
 encodeValidationError :: ValidationError -> Json
 encodeValidationError e =
   Json.fromObject
     (Object.fromFoldable
       [ Tuple "field" (Json.fromString e.field)
-      , Tuple "code" (Json.fromString e.code)
+      , Tuple "code" (Json.fromString (validationCodeToString e.code))
       , Tuple "message" (Json.fromString e.message)
       ])
 
 encodeQuoteResponse :: QuoteResponse -> Json
 encodeQuoteResponse q =
-  Json.fromObject
-    (Object.fromFoldable
-      [ Tuple "status" (Json.fromString q.status)
-      , Tuple "quoteReference" (Json.fromString q.quoteReference)
-      , Tuple "price" (Json.fromNumber q.price)
-      , Tuple "currency" (Json.fromString q.currency)
-      , Tuple "expiresAt" (Json.fromString q.expiresAt)
-      , Tuple "decisions" (Json.fromArray (map Json.fromString q.decisions))
-      ])
+  let
+    QuoteReference quoteRef = q.quoteReference
+    ExpiryDate expiresAt = q.expiresAt
+  in
+    Json.fromObject
+      (Object.fromFoldable
+        [ Tuple "status" (Json.fromString q.status)
+        , Tuple "quoteReference" (Json.fromString quoteRef)
+        , Tuple "price" (Json.fromNumber q.price)
+        , Tuple "currency" (Json.fromString q.currency)
+        , Tuple "expiresAt" (Json.fromString expiresAt)
+        , Tuple "decisions" (Json.fromArray (map Json.fromString q.decisions))
+        ])
 
 encodeDomainError :: DomainError -> { status :: Int, body :: Json }
 encodeDomainError err = case err of

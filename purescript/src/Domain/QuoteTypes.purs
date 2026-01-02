@@ -21,7 +21,6 @@ module Domain.QuoteTypes
   , WorkflowStep(..)
   ) where
 
-import Prelude
 import Data.Maybe (Maybe)
 
 -- Simple alias to document intent

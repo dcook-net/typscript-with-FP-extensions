@@ -11,6 +11,10 @@ import Domain.QuoteTypes
   , DownstreamOutcome(..)
   , PricingCommand
   , QuoteResponse
+  , QuoteReference(..)
+  , ExpiryDate(..)
+  , CustomerId(..)
+  , ProductCode(..)
   )
 
 type PricingEnv =
@@ -23,17 +27,20 @@ createCallPricingService
   -> Aff DownstreamOutcome
 createCallPricingService env command = do
   let
+    CustomerId customerId = command.customerId
+    ProductCode productCode = command.productCode
+
     baseQuote :: QuoteResponse
     baseQuote =
       { status: "QUOTED"
-      , quoteReference: "PURESCRIPT-" <> command.customerId <> "-" <> command.productCode
+      , quoteReference: QuoteReference ("PURESCRIPT-" <> customerId <> "-" <> productCode)
       , price: 123.45
       , currency: "GBP"
-      , expiresAt: env.maxStartDate
+      , expiresAt: ExpiryDate env.maxStartDate
       , decisions: []
       }
 
-  pure case command.productCode of
+  pure case productCode of
     "NOT_FOUND" -> DownstreamNotFound
     "INVALID_STATE" -> DownstreamInvalidState
     "TIMEOUT" -> DownstreamTransportError "Simulated timeout"
