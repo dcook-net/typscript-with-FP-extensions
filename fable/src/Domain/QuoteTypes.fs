@@ -18,6 +18,15 @@ type RequestDto =
     PromoCode: string option
     CorrelationId: string }
 
+type ValidRequest =
+  { CustomerId: string
+    ProductCode: string
+    StartDate: DateString
+    DateOfBirth: DateString
+    Risk: Risk
+    PromoCode: string option
+    CorrelationId: string }
+
 type ValidationError =
   { Field: string
     Code: string

@@ -31,7 +31,7 @@ module QuoteWorkflow =
     s |> Seq.forall isUpperAlphaNumeric
 
   let private (|PromoLengthOutOfRange|_|) length =
-    if length < promoCodeMinLength || length > promoCodeMaxLength then Some else None
+    if length < promoCodeMinLength || length > promoCodeMaxLength then Some () else None
 
   let private (|PromoHasInvalidChars|PromoCharsValid|) (code: string) =
     if hasOnlyUpperAlphaNumeric code then
@@ -162,7 +162,7 @@ module QuoteWorkflow =
       | Some trimmed ->
           Validation.ok trimmed
 
-  let private parseRequest (env: Env) (dto: RequestDto) : Result<RequestDto, ValidationError list> =
+  let private parseRequest (env: Env) (dto: RequestDto) : Result<ValidRequest, ValidationError list> =
     validation {
       let! customerId     = validateNonEmpty "customerId" dto.CustomerId
       and! productCode    = validateNonEmpty "productCode" dto.ProductCode
@@ -194,10 +194,13 @@ module QuoteWorkflow =
 
   let handle (env: Env) (dto: RequestDto) : WorkflowStep =
     match parseRequest env dto with
-    | Ok validrequest ->
-        { CustomerId = validrequest.CustomerId
-          ProductCode = validrequest.ProductCode }
-        |> NeedsPricing 
+    | Ok validRequest ->
+        { CustomerId = validRequest.CustomerId
+          ProductCode = validRequest.ProductCode }
+        |> NeedsPricing
 
     | Result.Error errors ->
-      errors |> ValidationFailed |> DomainResult.Error |> Completed
+        errors
+        |> ValidationFailed
+        |> DomainResult.Error
+        |> Completed

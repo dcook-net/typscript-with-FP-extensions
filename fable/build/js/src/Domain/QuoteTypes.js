@@ -31,6 +31,23 @@ export function RequestDto_$reflection() {
     return record_type("FableSample.Domain.RequestDto", [], RequestDto, () => [["CustomerId", string_type], ["ProductCode", string_type], ["StartDate", string_type], ["DateOfBirth", string_type], ["Risk", Risk_$reflection()], ["PromoCode", option_type(string_type)], ["CorrelationId", string_type]]);
 }
 
+export class ValidRequest extends Record {
+    constructor(CustomerId, ProductCode, StartDate, DateOfBirth, Risk, PromoCode, CorrelationId) {
+        super();
+        this.CustomerId = CustomerId;
+        this.ProductCode = ProductCode;
+        this.StartDate = StartDate;
+        this.DateOfBirth = DateOfBirth;
+        this.Risk = Risk;
+        this.PromoCode = PromoCode;
+        this.CorrelationId = CorrelationId;
+    }
+}
+
+export function ValidRequest_$reflection() {
+    return record_type("FableSample.Domain.ValidRequest", [], ValidRequest, () => [["CustomerId", string_type], ["ProductCode", string_type], ["StartDate", string_type], ["DateOfBirth", string_type], ["Risk", Risk_$reflection()], ["PromoCode", option_type(string_type)], ["CorrelationId", string_type]]);
+}
+
 export class ValidationError extends Record {
     constructor(Field, Code, Message) {
         super();

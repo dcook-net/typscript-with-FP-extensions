@@ -1,4 +1,4 @@
-import { PricingCommand, WorkflowStep, DomainResult, DomainError, RequestDto, Risk, ValidationError } from "./QuoteTypes.js";
+import { PricingCommand, WorkflowStep, DomainResult, DomainError, ValidRequest, Risk, ValidationError } from "./QuoteTypes.js";
 import { append, singleton } from "../../fable_modules/fable-library-js.4.28.0/List.js";
 import { FSharpResult$2 } from "../../fable_modules/fable-library-js.4.28.0/Result.js";
 import { compareOrdinal, substring, printf, toText, isNullOrWhiteSpace } from "../../fable_modules/fable-library-js.4.28.0/String.js";
@@ -19,6 +19,12 @@ function invalidField(field, code, message) {
 }
 
 const invalidFormatCode = "INVALID_FORMAT";
+
+const requiredCode = "REQUIRED";
+
+const outOfRangeCode = "OUT_OF_RANGE";
+
+const underageCode = "UNDERAGE";
 
 const promoCodeMinLength = 4;
 
@@ -74,7 +80,7 @@ function validateNonEmpty(field, value) {
         return new FSharpResult$2(0, [_arg]);
     }
     else {
-        return invalidField(field, "REQUIRED", "Field is required");
+        return invalidField(field, requiredCode, "Field is required");
     }
 }
 
@@ -160,7 +166,7 @@ function validateDateOfBirth(env, dob) {
             return new FSharpResult$2(0, [dob]);
         }
         else {
-            return invalidField("dateOfBirth", "UNDERAGE", "Customer must be at least 18 years old");
+            return invalidField("dateOfBirth", underageCode, "Customer must be at least 18 years old");
         }
     }
 }
@@ -173,7 +179,7 @@ function isOnOrBefore(a, b) {
     return compareOrdinal(a, b) <= 0;
 }
 
-export function $007CInvalidStartDateFormat$007CStartDateInThePast$007CStartDateTooFarInFuture$007CValidStartDate$007C(env, startDate) {
+export function $007CInvalidDateFormat$007CStartDateInThePast$007CStartDateTooFarInFuture$007CValidStartDate$007C(env, startDate) {
     if (startDate.length !== 10) {
         return new FSharpChoice$4(0, [undefined]);
     }
@@ -190,12 +196,12 @@ export function $007CInvalidStartDateFormat$007CStartDateInThePast$007CStartDate
 
 function validateStartDate(env, startDate) {
     const invalidStartDate = (code, message) => invalidField("startDate", code, message);
-    const activePatternResult = $007CInvalidStartDateFormat$007CStartDateInThePast$007CStartDateTooFarInFuture$007CValidStartDate$007C(env, startDate);
+    const activePatternResult = $007CInvalidDateFormat$007CStartDateInThePast$007CStartDateTooFarInFuture$007CValidStartDate$007C(env, startDate);
     switch (activePatternResult.tag) {
         case 1:
-            return invalidStartDate("OUT_OF_RANGE", "Start date cannot be in the past");
+            return invalidStartDate(outOfRangeCode, "Start date cannot be in the past");
         case 2:
-            return invalidStartDate("OUT_OF_RANGE", "Start date cannot be more than 30 days in the future");
+            return invalidStartDate(outOfRangeCode, "Start date cannot be more than 30 days in the future");
         case 3:
             return new FSharpResult$2(0, [startDate]);
         default:
@@ -209,7 +215,7 @@ function validateCorrelationId(value) {
         return new FSharpResult$2(0, [_arg]);
     }
     else {
-        return invalidField("correlationId", "REQUIRED", "Correlation ID is required");
+        return invalidField("correlationId", requiredCode, "Correlation ID is required");
     }
 }
 
@@ -286,7 +292,7 @@ function parseRequest(env, dto) {
         return new FSharpResult$2(1, [input_2.fields[0]]);
     }
     else {
-        return new FSharpResult$2(0, [(_arg = input_2.fields[0], new RequestDto(_arg[0], _arg[1][0], _arg[1][1][0], _arg[1][1][1][0], _arg[1][1][1][1][0], _arg[1][1][1][1][1][0], _arg[1][1][1][1][1][1]))]);
+        return new FSharpResult$2(0, [(_arg = input_2.fields[0], new ValidRequest(_arg[0], _arg[1][0], _arg[1][1][0], _arg[1][1][1][0], _arg[1][1][1][1][0], _arg[1][1][1][1][1][0], _arg[1][1][1][1][1][1]))]);
     }
 }
 
@@ -313,8 +319,8 @@ export function handle(env, dto) {
         return new WorkflowStep(0, [new DomainResult(1, [new DomainError(0, [matchValue.fields[0]])])]);
     }
     else {
-        const validDto = matchValue.fields[0];
-        return new WorkflowStep(1, [new PricingCommand(validDto.CustomerId, validDto.ProductCode)]);
+        const validRequest = matchValue.fields[0];
+        return new WorkflowStep(1, [new PricingCommand(validRequest.CustomerId, validRequest.ProductCode)]);
     }
 }
 
