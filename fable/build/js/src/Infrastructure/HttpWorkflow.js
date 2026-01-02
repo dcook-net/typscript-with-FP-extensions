@@ -1,8 +1,8 @@
 import { Record } from "../../fable_modules/fable-library-js.4.28.0/Types.js";
 import { option_type, bool_type, int32_type, array_type, float64_type, record_type, string_type } from "../../fable_modules/fable-library-js.4.28.0/Reflection.js";
-import { map, toArray } from "../../fable_modules/fable-library-js.4.28.0/List.js";
 import { toNumber } from "../../fable_modules/fable-library-js.4.28.0/Decimal.js";
 import Decimal from "../../fable_modules/fable-library-js.4.28.0/Decimal.js";
+import { map, toArray } from "../../fable_modules/fable-library-js.4.28.0/List.js";
 import { RequestDto, Risk } from "../Domain/QuoteTypes.js";
 import { singleton } from "../../fable_modules/fable-library-js.4.28.0/AsyncBuilder.js";
 import { completeWithDownstream, handle } from "../Domain/QuoteWorkflow.js";
@@ -86,6 +86,14 @@ function simpleErrorBody(errorCode, message) {
     return new HttpBody("", "", 0, "", "", [], errorCode, message, []);
 }
 
+function okBody(quote) {
+    return new HttpBody(quote.Status, quote.QuoteReference, toNumber(quote.Price), quote.Currency, quote.ExpiresAt, toArray(quote.Decisions), "", "", []);
+}
+
+function validationErrorBody(errors) {
+    return new HttpBody("", "", 0, "", "", [], "VALIDATION_FAILED", "", toArray(map((e) => (new HttpValidationError(e.Field, e.Code, e.Message)), errors)));
+}
+
 function toHttpResult(result) {
     if (result.tag === 1) {
         const error = result.fields[0];
@@ -97,12 +105,11 @@ function toHttpResult(result) {
             case 3:
                 return new HttpResult(503, simpleErrorBody("UPSTREAM_UNAVAILABLE", "Pricing service unavailable"));
             default:
-                return new HttpResult(400, new HttpBody("", "", 0, "", "", [], "VALIDATION_FAILED", "", toArray(map((e) => (new HttpValidationError(e.Field, e.Code, e.Message)), error.fields[0]))));
+                return new HttpResult(400, validationErrorBody(error.fields[0]));
         }
     }
     else {
-        const quote = result.fields[0];
-        return new HttpResult(200, new HttpBody(quote.Status, quote.QuoteReference, toNumber(quote.Price), quote.Currency, quote.ExpiresAt, toArray(quote.Decisions), "", "", []));
+        return new HttpResult(200, okBody(result.fields[0]));
     }
 }
 
