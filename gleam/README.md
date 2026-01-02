@@ -13,7 +13,7 @@ The goal is to demonstrate:
 ## Project layout
 
 ```text
-server/gleam-sample/
+gleam/
   gleam.toml                 # Gleam package definition (target = "javascript")
   package.json               # Node/Jest scripts for this sample
   jest.config.cjs            # Jest config for Node tests
@@ -27,7 +27,6 @@ server/gleam-sample/
       quote_interop.gleam    # Helpers for downstream outcomes (Node FFI)
     node/
       contracts/QuoteRequestDto.ts     # HTTP DTO shape
-      infrastructure/pricingService.ts # Mock pricing service calling Gleam interop
       server.ts                        # Express app wiring Gleam core to HTTP
       quotes.gleam.test.ts             # Jest/supertest tests for /quotes
 ```
@@ -35,7 +34,7 @@ server/gleam-sample/
 The compiled Gleam JavaScript lives under:
 
 ```text
-server/gleam-sample/build/dev/javascript/gleam_sample/gleam_sample/
+gleam/build/dev/javascript/gleam_sample/gleam_sample/
 ```
 
 and is imported from the Node adapter.
@@ -46,10 +45,10 @@ From the **repo root**:
 
 ```sh
 # Run only the Gleam sample tests
-npm --prefix server/gleam-sample run test:node
+npm --prefix gleam run test:node
 ```
 
-From inside `server/gleam-sample`:
+From inside `gleam/`:
 
 ```sh
 # Compile Gleam to JavaScript
@@ -60,6 +59,25 @@ NODE_OPTIONS=--experimental-vm-modules \
 TZ=UTC \
 jest --config jest.config.cjs --runTestsByPath src/node/quotes.gleam.test.ts
 ```
+
+## Running the HTTP server
+
+To start the sample HTTP server and exercise it via Postman or a browser:
+
+```sh
+cd gleam
+
+# 1. Compile the Gleam code to JavaScript
+gleam build
+
+# 2. Start the Express server using ts-node
+NODE_OPTIONS=--loader ts-node/esm node src/node/server.ts
+```
+
+By default the server listens on port `3001` (or `process.env.PORT` if set). You can then call:
+
+- `GET http://localhost:3001/health`
+- `POST http://localhost:3001/quotes` with a JSON body matching `QuoteRequestDto` in `src/node/contracts/QuoteRequestDto.ts`.
 
 ## HTTP behaviour
 

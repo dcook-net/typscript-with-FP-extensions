@@ -1,3 +1,5 @@
+import type { HttpResult } from "./HttpWorkflowOutput";
+
 export type EnvDto = {
   today: string;
   todayYear: number;
@@ -20,7 +22,7 @@ export type RequestDto = {
   correlationId: string;
 };
 
-export type ExecuteFn = (env: EnvDto, dto: RequestDto) => unknown;
+export type ExecuteFn = (env: EnvDto, dto: RequestDto) => Promise<HttpResult>;
 
 export type HttpAdapterModule = {
   execute: ExecuteFn;

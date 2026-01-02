@@ -24,7 +24,7 @@ All of the domain modelling, validation, and workflow is implemented in ReScript
 
 ## Project structure
 
-Within `server/rescript-sample`:
+Within `rescript/`:
 
 - `rescript.json` – ReScript compiler configuration (sources under `src/core`, CommonJS output with `.bs.js` suffix, in-source).  
 - `package.json` – npm scripts for building and running the sample.
@@ -109,7 +109,7 @@ Node/TypeScript integration:
 From the repository root (where the main `package.json` lives):
 
 ```bash
-cd server/rescript-sample
+cd rescript
 npm install
 ```
 
@@ -120,13 +120,7 @@ npm install
 Compile the ReScript core:
 
 ```bash
-cd server/rescript-sample
-npm run rescript:build
-```
-
-Or use the top-level `build` alias:
-
-```bash
+cd rescript
 npm run build
 ```
 
@@ -139,7 +133,7 @@ This compiles the `.res` files in `src/core` to CommonJS `.bs.js` files in-place
 Run the ReScript core tests only:
 
 ```bash
-cd server/rescript-sample
+cd rescript
 npm test
 ```
 
@@ -150,13 +144,14 @@ This will:
 
 ### HTTP-level tests
 
-From the repository root, use the existing Jest setup:
+From the repository root, use the existing Jest setup that targets the ReScript sample:
 
 ```bash
-npm test -- server
+npm --prefix rescript run build
+npm test -- rescript
 ```
 
-The `server` Jest project picks up `src/node/quotes.spec.ts`, which:
+The `rescript` Jest project picks up `src/node/quotes.spec.ts`, which:
 
 - Boots the Express app from `src/node/server.ts`.
 - Exercises `POST /quotes` end-to-end.
@@ -167,7 +162,7 @@ The `server` Jest project picks up `src/node/quotes.spec.ts`, which:
 To start the sample HTTP server:
 
 ```bash
-cd server/rescript-sample
+cd rescript
 npm start
 ```
 

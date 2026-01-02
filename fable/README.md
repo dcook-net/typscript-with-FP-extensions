@@ -13,8 +13,8 @@ The goal is to demonstrate:
 ## Project layout
 
 ```text
-server/fable-sample/
-  FableSample.fsproj          # F# project (Fable-compatible, netsource for JS build)
+fable/
+  FableSample.fsproj          # F# project (Fable-compatible, source for JS build)
   package.json                # Node/Jest scripts for this sample
   jest.config.cjs             # Jest config for Node tests
   tsconfig.jest.json          # TS config for tests
@@ -34,11 +34,12 @@ server/fable-sample/
 The compiled Fable JavaScript lives under:
 
 ```text
-server/fable-sample/build/js/
+fable/build/js/
   fable_modules/fable-library-js.4.28.0/   # Fable runtime + Decimal
   src/Domain/QuoteTypes.js                 # Compiled domain types
   src/Domain/QuoteWorkflow.js              # Compiled quote workflow and validation
   src/Infrastructure/PricingService.js     # Compiled F# async pricing service
+  src/Infrastructure/HttpWorkflow.js       # Compiled F# HTTP orchestration
 ```
 
 and is imported from the Node adapter.
@@ -48,11 +49,11 @@ and is imported from the Node adapter.
 From the **repo root**:
 
 ```sh
-# Run only the Fable sample HTTP tests
-npm --prefix server/fable-sample run test:node
+# Run only the Fable sample HTTP tests (builds first)
+npm --prefix fable run test:node
 ```
 
-From inside `server/fable-sample`:
+From inside `fable/`:
 
 ```sh
 # Compile F# to JavaScript via Fable
@@ -60,12 +61,33 @@ npm run build
 
 # Or run Jest tests for the Node adapter (builds first)
 npm run test:node
+
+# Run Jest tests using the precompiled JS already in build/js
+npm run test:node:prebuilt
 ```
 
 The `test:node` script will:
 
 1. Compile the F# sources to JavaScript using Fable into `build/js`.
 2. Run Jest with `jest.config.cjs`, executing `src/node/quotes.fable.test.ts`.
+
+The `test:node:prebuilt` script assumes `build/js` already exists (for example, when run via the repo‑root `run-all.sh` script).
+
+## Running the HTTP server locally
+
+To exercise the Fable sample via Postman or a browser:
+
+```sh
+cd fable
+
+# 1. Ensure the F# code has been compiled to JS
+npm run build
+
+# 2. Start the Node/Express server
+npm start
+```
+
+This will start the server on port `3001` by default. You can then send `POST /quotes` requests to `http://localhost:3001/quotes` using the same request bodies as in the Jest tests.
 
 ## HTTP behaviour
 

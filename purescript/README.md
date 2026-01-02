@@ -26,7 +26,6 @@ This folder contains a PureScript implementation of the quote workflow used in t
 - `src/node`  
   Node/TypeScript shell and integration tests:
   - `contracts/QuoteRequestDto.ts` – HTTP request DTO contract.
-  - `infrastructure/pricingService.ts` – simulated downstream pricing service.
   - `server.ts` – Express app that calls the compiled PureScript workflow and
     HTTP adapter.
   - `quotes.purescript.test.ts` – Jest + supertest tests against `/quotes`.
@@ -48,18 +47,18 @@ This folder contains a PureScript implementation of the quote workflow used in t
 From the repo root:
 
 ```bash
-npm --prefix server/purescript-sample run build
+npm --prefix purescript run build
 ```
 
 This runs `spago build` and produces ESM output under
-`server/purescript-sample/output`.
+`purescript/output`.
 
 ## Testing the PureScript domain
 
 The PureScript modules themselves are tested with `spago`:
 
 ```bash
-npm --prefix server/purescript-sample run test:ps
+npm --prefix purescript run test:ps
 ```
 
 This runs `spago test` (or falls back to `spago build` if there are no
@@ -73,7 +72,7 @@ Jest config for this folder.
 From the repo root:
 
 ```bash
-npm --prefix server/purescript-sample run test:node
+npm --prefix purescript run test:node
 ```
 
 This executes:
@@ -113,8 +112,27 @@ NODE_OPTIONS=--experimental-vm-modules TZ=UTC \
 - Use **`test:node`** when you want confidence that the Node/Express HTTP
   layer behaves correctly and mirrors the ReScript sample's HTTP contract.
 
-Both are intentionally kept local to `server/purescript-sample` so the root
+Both are intentionally kept local to `purescript` so the root
 project's Jest and TypeScript configuration remain unchanged.
+
+## Running the HTTP server
+
+To start the sample HTTP server and exercise it via Postman or a browser:
+
+```bash
+cd purescript
+
+# 1. Build the PureScript code to output/
+npm run build
+
+# 2. Start the Express server using ts-node
+NODE_OPTIONS=--loader ts-node/esm node src/node/server.ts
+```
+
+By default the server listens on port `3001` (or `process.env.PORT` if set). You can then call:
+
+- `GET http://localhost:3001/health`
+- `POST http://localhost:3001/quotes` with a JSON body matching `QuoteRequestDto` in `src/node/contracts/QuoteRequestDto.ts`.
 
 ## Design notes
 

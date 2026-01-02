@@ -1,0 +1,122 @@
+1. Launch each example and test via Postman
+For each of fable/, purescript/, rescript/, gleam/:
+
+Start the server
+Follow that sample’s README to run its HTTP server.
+Make sure each is listening on a distinct port (or do them one at a time).
+Use a common Postman collection
+Create a POST /quotes request with a valid body:
+json
+{
+  "customerId": "cust-123",
+  "productCode": "PRODUCT",
+  "startDate": "2025-01-10",
+  "dateOfBirth": "1990-01-01",
+  "risk": {
+    "postcode": "AB12CD",
+    "vehicleValue": 10000,
+    "hasPreviousClaims": false
+  },
+  "promoCode": null,
+  "correlationId": "corr-123"
+}
+Then variants:
+Missing/empty customerId → expect 400 with validation errors.
+productCode = NOT_FOUND / INVALID_STATE / TIMEOUT → expect 404/409/503.
+Save one collection and just duplicate the environment for each base URL (http://localhost:<port>).
+Take brief notes per language: anything surprising in behaviour vs the Jest tests.
+
+2. Manual code review: likes / dislikes
+For each language, skim just:
+
+Domain (QuoteTypes / equivalent).
+Validation.
+Workflow.
+HTTP adapter.
+Make a small table somewhere (even a scratchpad):
+
+F#/Fable
+Likes:
+Dislikes:
+PureScript
+Likes:
+Dislikes:
+ReScript
+Likes:
+Dislikes:
+Gleam
+Likes:
+Dislikes:
+Focus on things like:
+
+How easy is it to see the happy path?
+How discoverable are error cases?
+How noisy is the syntax?
+3. Compare lines of code per implementation
+Decide what to include (I’d use: domain + validation + workflow + pricing + HTTP adapter, not tests/Node shell).
+
+Example approach from repo root:
+
+bash
+# Fable
+wc -l fable/src/Domain/* fable/src/Adapters/*
+
+# PureScript
+wc -l purescript/src/Domain/* purescript/src/Infrastructure/* purescript/src/Adapters/*
+
+# ReScript
+wc -l rescript/src/core/*
+
+# Gleam
+wc -l gleam/src/gleam_sample/*.gleam
+Record totals in a simple table:
+
+Language	Domain+workflow+adapter LOC
+F#/Fable	
+PureScript	
+ReScript	
+Gleam	
+This gives you a rough size comparison without over-analysing.
+
+4. Compare Docker image sizes
+If/when you have Dockerfiles per sample:
+
+Build each:
+bash
+docker build -t fp-fable-sample ./fable
+docker build -t fp-purescript-sample ./purescript
+docker build -t fp-rescript-sample ./rescript
+docker build -t fp-gleam-sample ./gleam
+Compare sizes:
+bash
+docker images | grep 'fp-.*-sample'
+Note:
+
+Base image choice matters a lot (e.g. node:alpine vs full SDK images).
+You may want a “build image” and a small “runtime image” per sample for a fair comparison.
+5. Evaluate developer experience
+While doing all of the above, keep lightweight notes per language:
+
+Tooling & feedback
+How fast are builds/tests?
+How useful are compiler errors?
+Editing experience
+How well does your IDE cope with each (syntax highlighting, jump-to-definition, autocomplete)?
+Refactoring
+Try one small change (e.g. add a new validation code) and see where the compiler guides you.
+Onboarding feel
+If you imagine joining fresh, how much background would you need before you’re comfortable editing?
+Capture it in another table:
+
+Language	Build/test UX	Compiler messages	IDE UX	Refactor feel	Overall DX
+F#/Fable					
+PureScript					
+ReScript					
+Gleam					
+If you want, I can next help you design a single markdown template (e.g. Evaluation.md) you can fill in per language so your comparisons end up structured and comparable.
+
+Feedback submitted
+
+
+
+Command Awaiting Approval

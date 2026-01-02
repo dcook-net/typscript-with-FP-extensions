@@ -231,4 +231,7 @@ handle env dto =
           }
       in NeedsPricing command
     Left errors ->
-      Completed (Error (ValidationFailed errors))
+      errors
+        # ValidationFailed
+        # Error
+        # Completed

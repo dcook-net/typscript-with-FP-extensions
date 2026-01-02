@@ -10,6 +10,18 @@ Four minimal pricing service samples showing the same workflow in different FP l
 Each subfolder (`fable/`, `purescript/`, `rescript/`, `gleam/`) contains its own README with language-specific setup and commands.
 
 
+## Comparing the FP samples
+
+For each implementation there is a short pros/cons document:
+
+- [Fable / F#](fable/ProsAndCons.md)
+- [PureScript](purescript/ProsAndCons.md)
+- [ReScript](rescript/ProsAndCons.md)
+- [Gleam](gleam/ProsAndCons.md)
+
+These outline what each language brings over plain TypeScript, the trade-offs involved, and when you might choose one over another.
+
+
 ## Running all samples
 
 From the repo root:

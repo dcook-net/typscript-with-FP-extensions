@@ -4,15 +4,15 @@ import type { QuoteRequestDto } from "./contracts/QuoteRequestDto";
 import type { EnvDto, RequestDto, ExecuteFn, HttpAdapterModule } from "./contracts/HttpWorkflowInput";
 import type { HttpResult } from "./contracts/HttpWorkflowOutput";
 
-let loadedAdapter: Promise<HttpAdapterModule> | null = null;
+let loadedAdapter: Promise<unknown> | null = null;
 
-const loadAdapter = (): Promise<HttpAdapterModule> => {
-  if (loadedAdapter) {
-    return loadedAdapter;
+const loadAdapter = async (): Promise<HttpAdapterModule> => {
+  if (!loadedAdapter) {
+    loadedAdapter = import("../../output/Adapters.Node.QuoteHttpAdapter/index.js");
   }
 
-  loadedAdapter = import("../../output/Adapters.Node.QuoteHttpAdapter/index.js");
-  return loadedAdapter;
+  const module = await loadedAdapter;
+  return module as unknown as HttpAdapterModule;
 };
 
 type LoadAdapterFn = () => Promise<HttpAdapterModule>;
@@ -55,8 +55,7 @@ const createApp = (loadAdapterFn: LoadAdapterFn = loadAdapter) => {
         correlationId: body.correlationId,
       };
 
-      const affHttpResult = execute(env, requestDto);
-      const httpResult = await (affHttpResult as unknown as Promise<HttpResult>);
+      const httpResult = await execute(env, requestDto);
 
       return res.status(httpResult.status).json(httpResult.body);
     } catch (err: unknown) {

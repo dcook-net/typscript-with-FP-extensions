@@ -6,6 +6,7 @@
     "build": "fable FableSample.fsproj --outDir build/js --noCache",
     "test:node": "fable FableSample.fsproj --outDir build/js --noCache && NODE_OPTIONS=--experimental-vm-modules TZ=UTC jest --config jest.config.cjs --runTestsByPath src/node/quotes.fable.test.ts",
     "test:node:prebuilt": "NODE_OPTIONS=--experimental-vm-modules TZ=UTC jest --config jest.config.cjs --runTestsByPath src/node/quotes.fable.test.ts",
+    "start": "NODE_OPTIONS=\"--loader ts-node/esm --experimental-specifier-resolution=node\" node src/node/server-main.ts",
     "clean": "rm -rf build"
   },
   "devDependencies": {

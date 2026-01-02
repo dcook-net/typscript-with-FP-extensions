@@ -29,17 +29,17 @@ app.post("/quotes", async (req, res) => {
   };
 
   const requestDto: HttpRequestDto = {
-    CustomerId: body.customerId,
-    ProductCode: body.productCode,
-    StartDate: body.startDate,
-    DateOfBirth: body.dateOfBirth,
+    CustomerId: body.customerId ?? "",
+    ProductCode: body.productCode ?? "",
+    StartDate: body.startDate ?? "",
+    DateOfBirth: body.dateOfBirth ?? "",
     Risk: {
-      Postcode: body.risk.postcode,
-      VehicleValue: body.risk.vehicleValue,
-      HasPreviousClaims: body.risk.hasPreviousClaims,
+      Postcode: body.risk?.postcode ?? "",
+      VehicleValue: body.risk?.vehicleValue ?? 0,
+      HasPreviousClaims: body.risk?.hasPreviousClaims ?? false,
     },
     PromoCode: body.promoCode ?? undefined,
-    CorrelationId: body.correlationId,
+    CorrelationId: body.correlationId ?? "",
   };
 
   try {
