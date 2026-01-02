@@ -69,7 +69,7 @@ let validateRisk = (risk: risk) => {
   }
 }
 
-let validatePromoCode = promoOpt: validation<option<promoCode>> =>
+let validatePromoCode = (promoOpt: option<string>): validation<option<promoCode>> =>
   switch promoOpt {
   | None => valid(None)
   | Some(code) =>
@@ -166,13 +166,13 @@ let validateCorrelationId = value => {
 }
 
 let parseRequest = (env: env, dto: requestDto): validation<validRequest> => {
-  let vCustomerId = validateNonEmpty(~field="customerId", dto.customerId)->map(customerId => CustomerId(customerId))
-  let vProductCode = validateNonEmpty(~field="productCode", dto.productCode)->map(productCode => ProductCode(productCode))
+  let vCustomerId = map(customerId => CustomerId(customerId), validateNonEmpty(~field="customerId", dto.customerId))
+  let vProductCode = map(productCode => ProductCode(productCode), validateNonEmpty(~field="productCode", dto.productCode))
   let vStartDate = validateStartDate(env, dto.startDate)
   let vDob = validateDateOfBirth(env, dto.dateOfBirth)
   let vRisk = validateRisk(dto.risk)
   let vPromo = validatePromoCode(dto.promoCode)
-  let vCorrelationId = validateCorrelationId(dto.correlationId)->map(correlationId => CorrelationId(correlationId))
+  let vCorrelationId = map(correlationId => CorrelationId(correlationId), validateCorrelationId(dto.correlationId))
 
   let createValidRequest = customerId => productCode => startDate => dateOfBirth => risk => promoCode => (
     correlationId

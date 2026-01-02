@@ -81,7 +81,8 @@ function testValidRequest() {
   };
   var validation = QuoteWorkflow.parseRequest(env, dto);
   if (validation.TAG === "Valid") {
-    return assertEqualString(dto.customerId, validation._0.customerId, "Expected customerId to be preserved for valid request");
+    var actualCustomerId = validation._0.customerId;
+    return assertEqualString(dto.customerId, actualCustomerId._0, "Expected customerId to be preserved for valid request");
   }
   var count = List.length(validation._0);
   assertEqualLength(0, count, "Expected no validation errors for valid request");
@@ -239,13 +240,21 @@ function testMultipleFieldErrorsCollected() {
 }
 
 function testDownstreamMapping() {
+  var quote_quoteReference = {
+    TAG: "QuoteReference",
+    _0: "TEST-REF"
+  };
+  var quote_expiresAt = {
+    TAG: "ExpiryDate",
+    _0: "2025-01-31"
+  };
   var quote_decisions = [];
   var quote = {
     status: "QUOTED",
-    quoteReference: "TEST-REF",
+    quoteReference: quote_quoteReference,
     price: 100.0,
     currency: "GBP",
-    expiresAt: "2025-01-31",
+    expiresAt: quote_expiresAt,
     decisions: quote_decisions
   };
   var r1 = QuoteWorkflow.mapDownstreamOutcome({
@@ -259,7 +268,8 @@ function testDownstreamMapping() {
         _0: "timeout"
       });
   if (r1.TAG === "Quoted") {
-    assertEqualString("TEST-REF", r1._0.quoteReference, "Expected quote reference to be preserved when downstream is ok");
+    var actualRef = r1._0.quoteReference;
+    assertEqualString("TEST-REF", actualRef._0, "Expected quote reference to be preserved when downstream is ok");
   } else {
     Js_exn.raiseError("Expected Quoted when downstream is ok");
   }

@@ -22,6 +22,8 @@ function decisionToJson(d) {
 }
 
 function quoteToJson(quote) {
+  var quoteReference = quote.quoteReference;
+  var expiresAt = quote.expiresAt;
   var decisionsJson = Belt_Array.map(quote.decisions, decisionToJson);
   return Js_dict.fromArray([
               [
@@ -30,7 +32,7 @@ function quoteToJson(quote) {
               ],
               [
                 "quoteReference",
-                quote.quoteReference
+                quoteReference._0
               ],
               [
                 "price",
@@ -42,13 +44,29 @@ function quoteToJson(quote) {
               ],
               [
                 "expiresAt",
-                quote.expiresAt
+                expiresAt._0
               ],
               [
                 "decisions",
                 decisionsJson
               ]
             ]);
+}
+
+function validationCodeToString(code) {
+  switch (code) {
+    case "Required" :
+        return "REQUIRED";
+    case "InvalidFormat" :
+        return "INVALID_FORMAT";
+    case "OutOfRange" :
+        return "OUT_OF_RANGE";
+    case "Underage" :
+        return "UNDERAGE";
+    case "MustBePositive" :
+        return "MUST_BE_POSITIVE";
+    
+  }
 }
 
 function validationErrorToJson(e) {
@@ -59,7 +77,7 @@ function validationErrorToJson(e) {
               ],
               [
                 "code",
-                e.code
+                validationCodeToString(e.code)
               ],
               [
                 "message",
@@ -172,6 +190,7 @@ exports.Pricing = Pricing;
 exports.$$Promise = $$Promise$1;
 exports.decisionToJson = decisionToJson;
 exports.quoteToJson = quoteToJson;
+exports.validationCodeToString = validationCodeToString;
 exports.validationErrorToJson = validationErrorToJson;
 exports.validationErrorsToJson = validationErrorsToJson;
 exports.errorBody = errorBody;

@@ -3,8 +3,17 @@
 
 
 function createCallPricingService(env, command) {
-  var baseQuote_quoteReference = "RESCRIPT-" + command.customerId + "-" + command.productCode;
-  var baseQuote_expiresAt = env.maxStartDate;
+  var customerId = command.customerId;
+  var productCode = command.productCode;
+  var productCode$1 = productCode._0;
+  var baseQuote_quoteReference = {
+    TAG: "QuoteReference",
+    _0: "RESCRIPT-" + customerId._0 + "-" + productCode$1
+  };
+  var baseQuote_expiresAt = {
+    TAG: "ExpiryDate",
+    _0: env.maxStartDate
+  };
   var baseQuote_decisions = [];
   var baseQuote = {
     status: "QUOTED",
@@ -14,9 +23,8 @@ function createCallPricingService(env, command) {
     expiresAt: baseQuote_expiresAt,
     decisions: baseQuote_decisions
   };
-  var match = command.productCode;
   var tmp;
-  switch (match) {
+  switch (productCode$1) {
     case "INVALID_STATE" :
         tmp = "DownstreamInvalidState";
         break;

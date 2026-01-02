@@ -7,14 +7,6 @@ var Js_string = require("rescript/lib/js/js_string.js");
 var Js_promise = require("rescript/lib/js/js_promise.js");
 var Validation = require("./Validation.bs.js");
 
-var invalidFormatCode = "INVALID_FORMAT";
-
-var requiredCode = "REQUIRED";
-
-var outOfRangeCode = "OUT_OF_RANGE";
-
-var underageCode = "UNDERAGE";
-
 var promoLengthMessage = "Promo code must be " + (4).toString() + " to " + (10).toString() + " characters";
 
 function makeError(field, code, message) {
@@ -36,7 +28,7 @@ function invalidField(field, code, message) {
 function validateNonEmpty(field, value) {
   var trimmed = value.trim();
   if (trimmed === "") {
-    return invalidField(field, requiredCode, "Field is required");
+    return invalidField(field, "Required", "Field is required");
   } else {
     return Validation.valid(trimmed);
   }
@@ -46,7 +38,7 @@ function validateVehicleValue(value) {
   if (value > 0.0) {
     return Validation.valid(value);
   } else {
-    return invalidField("risk.vehicleValue", "MUST_BE_POSITIVE", "Vehicle value must be greater than zero");
+    return invalidField("risk.vehicleValue", "MustBePositive", "Vehicle value must be greater than zero");
   }
 }
 
@@ -100,13 +92,16 @@ function validatePromoCode(promoOpt) {
     return Validation.valid(undefined);
   }
   if (len < 4 || len > 10) {
-    return invalidField("promoCode", invalidFormatCode, promoLengthMessage);
+    return invalidField("promoCode", "InvalidFormat", promoLengthMessage);
   }
   var upper = trimmed.toUpperCase();
   if (upper === trimmed) {
-    return Validation.valid(trimmed);
+    return Validation.valid({
+                TAG: "PromoCode",
+                _0: trimmed
+              });
   } else {
-    return invalidField("promoCode", invalidFormatCode, "Promo code must use A-Z and 0-9 only");
+    return invalidField("promoCode", "InvalidFormat", "Promo code must use A-Z and 0-9 only");
   }
 }
 
@@ -115,22 +110,25 @@ function parseYear(field, value) {
   if (year !== undefined) {
     return Validation.valid(year);
   } else {
-    return invalidField(field, invalidFormatCode, "Year must be numeric");
+    return invalidField(field, "InvalidFormat", "Year must be numeric");
   }
 }
 
 function validateDateOfBirth(env, dob) {
   if (dob.length !== 10) {
-    return invalidField("dateOfBirth", invalidFormatCode, "Date of birth must be YYYY-MM-DD");
+    return invalidField("dateOfBirth", "InvalidFormat", "Date of birth must be YYYY-MM-DD");
   }
   var yearStr = Js_string.slice(0, 4, dob);
   var vYear = parseYear("dateOfBirth", yearStr);
   return Validation.andThen((function (year) {
                 var ageYears = env.todayYear - year | 0;
                 if (ageYears >= 18) {
-                  return Validation.valid(dob);
+                  return Validation.valid({
+                              TAG: "DateOfBirth",
+                              _0: dob
+                            });
                 } else {
-                  return invalidField("dateOfBirth", underageCode, "Customer must be at least 18 years old");
+                  return invalidField("dateOfBirth", "Underage", "Customer must be at least 18 years old");
                 }
               }), vYear);
 }
@@ -145,33 +143,51 @@ function isOnOrBefore(a, b) {
 
 function validateStartDate(env, startDate) {
   if (startDate.length !== 10) {
-    return invalidField("startDate", invalidFormatCode, "Start date must be YYYY-MM-DD");
+    return invalidField("startDate", "InvalidFormat", "Start date must be YYYY-MM-DD");
   } else if (startDate < env.today) {
-    return invalidField("startDate", outOfRangeCode, "Start date cannot be in the past");
+    return invalidField("startDate", "OutOfRange", "Start date cannot be in the past");
   } else if (startDate > env.maxStartDate) {
-    return invalidField("startDate", outOfRangeCode, "Start date cannot be more than 30 days in the future");
+    return invalidField("startDate", "OutOfRange", "Start date cannot be more than 30 days in the future");
   } else {
-    return Validation.valid(startDate);
+    return Validation.valid({
+                TAG: "StartDate",
+                _0: startDate
+              });
   }
 }
 
 function validateCorrelationId(value) {
   var trimmed = value.trim();
   if (trimmed.length === 0) {
-    return invalidField("correlationId", requiredCode, "Correlation ID is required");
+    return invalidField("correlationId", "Required", "Correlation ID is required");
   } else {
     return Validation.valid(trimmed);
   }
 }
 
 function parseRequest(env, dto) {
-  var vCustomerId = validateNonEmpty("customerId", dto.customerId);
-  var vProductCode = validateNonEmpty("productCode", dto.productCode);
+  var vCustomerId = Validation.map((function (customerId) {
+          return {
+                  TAG: "CustomerId",
+                  _0: customerId
+                };
+        }), validateNonEmpty("customerId", dto.customerId));
+  var vProductCode = Validation.map((function (productCode) {
+          return {
+                  TAG: "ProductCode",
+                  _0: productCode
+                };
+        }), validateNonEmpty("productCode", dto.productCode));
   var vStartDate = validateStartDate(env, dto.startDate);
   var vDob = validateDateOfBirth(env, dto.dateOfBirth);
   var vRisk = validateRisk(dto.risk);
   var vPromo = validatePromoCode(dto.promoCode);
-  var vCorrelationId = validateCorrelationId(dto.correlationId);
+  var vCorrelationId = Validation.map((function (correlationId) {
+          return {
+                  TAG: "CorrelationId",
+                  _0: correlationId
+                };
+        }), validateCorrelationId(dto.correlationId));
   var createValidRequest = function (customerId) {
     return function (productCode) {
       return function (startDate) {
@@ -246,6 +262,14 @@ var $$Promise$1;
 var promoCodeMinLength = 4;
 
 var promoCodeMaxLength = 10;
+
+var invalidFormatCode = "InvalidFormat";
+
+var requiredCode = "Required";
+
+var outOfRangeCode = "OutOfRange";
+
+var underageCode = "Underage";
 
 exports.$$Promise = $$Promise$1;
 exports.promoCodeMinLength = promoCodeMinLength;

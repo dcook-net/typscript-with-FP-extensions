@@ -57,9 +57,10 @@ let testValidRequest = () => {
 
   switch validation {
   | Valid(cmd) =>
+    let QuoteTypes.CustomerId(actualCustomerId) = cmd.customerId
     assertEqualString(
       ~expected=dto.customerId,
-      ~actual=cmd.customerId,
+      ~actual=actualCustomerId,
       ~message="Expected customerId to be preserved for valid request",
     )
   | Invalid(errors) =>
@@ -156,10 +157,10 @@ let testMultipleFieldErrorsCollected = () => {
 let testDownstreamMapping = () => {
   let quote: QuoteTypes.quoteResponse = {
     status: "QUOTED",
-    quoteReference: "TEST-REF",
+    quoteReference: QuoteTypes.QuoteReference("TEST-REF"),
     price: 100.0,
     currency: "GBP",
-    expiresAt: "2025-01-31",
+    expiresAt: QuoteTypes.ExpiryDate("2025-01-31"),
     decisions: [],
   }
 
@@ -170,9 +171,10 @@ let testDownstreamMapping = () => {
 
   switch r1 {
   | QuoteTypes.Quoted(q) =>
+    let QuoteTypes.QuoteReference(actualRef) = q.quoteReference
     assertEqualString(
       ~expected="TEST-REF",
-      ~actual=q.quoteReference,
+      ~actual=actualRef,
       ~message="Expected quote reference to be preserved when downstream is ok",
     )
   | QuoteTypes.Error(_) => Js.Exn.raiseError("Expected Quoted when downstream is ok")
