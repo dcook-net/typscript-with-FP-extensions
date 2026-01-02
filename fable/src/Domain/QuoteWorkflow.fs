@@ -14,6 +14,9 @@ module QuoteWorkflow =
 
   let private invalidFormatCode = "INVALID_FORMAT"
 
+  let private promoCodeMinLength = 4
+  let private promoCodeMaxLength = 10
+
   let private trimmedOrNone (value: string) : string option =
     let trimmed = value.Trim()
     if String.IsNullOrWhiteSpace trimmed then None else Some trimmed
@@ -25,7 +28,7 @@ module QuoteWorkflow =
     s |> Seq.forall isUpperAlphaNumeric
 
   let private (|PromoLengthOutOfRange|_|) length =
-    if length < 4 || length > 10 then Some () else None
+    if length < promoCodeMinLength || length > promoCodeMaxLength then Some () else None
 
   let private (|PromoHasInvalidChars|PromoCharsValid|) (code: string) =
     if hasOnlyUpperAlphaNumeric code then
@@ -72,7 +75,7 @@ module QuoteWorkflow =
             Validation.ok None
 
         | PromoLengthOutOfRange, _ ->
-            invalidPromoCode "Promo code must be 4 to 10 characters"
+            invalidPromoCode (sprintf "Promo code must be %i to %i characters" promoCodeMinLength promoCodeMaxLength)
 
         | _, PromoHasInvalidChars ->
             invalidPromoCode "Promo code must use A-Z and 0-9 only"
