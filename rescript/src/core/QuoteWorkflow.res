@@ -9,6 +9,21 @@ type env = {
   callPricingService: validRequest => Promise.t<downstreamOutcome>,
 }
 
+let promoCodeMinLength = 4
+let promoCodeMaxLength = 10
+
+let invalidFormatCode = "INVALID_FORMAT"
+let requiredCode = "REQUIRED"
+let outOfRangeCode = "OUT_OF_RANGE"
+let underageCode = "UNDERAGE"
+
+let promoLengthMessage =
+  "Promo code must be "
+  ++ Js.Int.toString(promoCodeMinLength)
+  ++ " to "
+  ++ Js.Int.toString(promoCodeMaxLength)
+  ++ " characters"
+
 let makeError = (~field: string, ~code: string, ~message: string): validationError => {
   field,
   code,
@@ -19,7 +34,7 @@ let invalidField = (~field, ~code, ~message) => invalid(makeError(~field, ~code,
 
 let validateNonEmpty = (~field, value: string) =>
   switch Js.String.trim(value) {
-  | "" => invalidField(~field, ~code="REQUIRED", ~message="Field is required")
+  | "" => invalidField(~field, ~code=requiredCode, ~message="Field is required")
   | trimmed => valid(trimmed)
   }
 
@@ -63,11 +78,11 @@ let validatePromoCode = promoOpt =>
     let len = Js.String.length(trimmed)
     if len === 0 {
       valid(None)
-    } else if len < 4 || len > 10 {
+    } else if len < promoCodeMinLength || len > promoCodeMaxLength {
       invalidField(
         ~field="promoCode",
-        ~code="INVALID_FORMAT",
-        ~message="Promo code must be 4 to 10 characters",
+        ~code=invalidFormatCode,
+        ~message=promoLengthMessage,
       )
     } else {
       let upper = Js.String.toUpperCase(trimmed)
@@ -76,7 +91,7 @@ let validatePromoCode = promoOpt =>
       } else {
         invalidField(
           ~field="promoCode",
-          ~code="INVALID_FORMAT",
+          ~code=invalidFormatCode,
           ~message="Promo code must use A-Z and 0-9 only",
         )
       }
@@ -86,14 +101,14 @@ let validatePromoCode = promoOpt =>
 let parseYear = (~field, value: string): validation<int> =>
   switch Belt.Int.fromString(value) {
   | Some(year) => valid(year)
-  | None => invalidField(~field, ~code="INVALID_FORMAT", ~message="Year must be numeric")
+  | None => invalidField(~field, ~code=invalidFormatCode, ~message="Year must be numeric")
   }
 
 let validateDateOfBirth = (env: env, dob: dateString): validation<dateString> => {
   if Js.String.length(dob) != 10 {
     invalidField(
       ~field="dateOfBirth",
-      ~code="INVALID_FORMAT",
+      ~code=invalidFormatCode,
       ~message="Date of birth must be YYYY-MM-DD",
     )
   } else {
@@ -106,7 +121,7 @@ let validateDateOfBirth = (env: env, dob: dateString): validation<dateString> =>
       } else {
         invalidField(
           ~field="dateOfBirth",
-          ~code="UNDERAGE",
+          ~code=underageCode,
           ~message="Customer must be at least 18 years old",
         )
       }
@@ -122,19 +137,19 @@ let validateStartDate = (env: env, startDate: dateString): validation<dateString
   if Js.String.length(startDate) != 10 {
     invalidField(
       ~field="startDate",
-      ~code="INVALID_FORMAT",
+      ~code=invalidFormatCode,
       ~message="Start date must be YYYY-MM-DD",
     )
   } else if !isOnOrAfter(startDate, env.today) {
     invalidField(
       ~field="startDate",
-      ~code="OUT_OF_RANGE",
+      ~code=outOfRangeCode,
       ~message="Start date cannot be in the past",
     )
   } else if !isOnOrBefore(startDate, env.maxStartDate) {
     invalidField(
       ~field="startDate",
-      ~code="OUT_OF_RANGE",
+      ~code=outOfRangeCode,
       ~message="Start date cannot be more than 30 days in the future",
     )
   } else {
@@ -145,7 +160,7 @@ let validateStartDate = (env: env, startDate: dateString): validation<dateString
 let validateCorrelationId = value => {
   let trimmed = Js.String.trim(value)
   if Js.String.length(trimmed) == 0 {
-    invalidField(~field="correlationId", ~code="REQUIRED", ~message="Correlation ID is required")
+    invalidField(~field="correlationId", ~code=requiredCode, ~message="Correlation ID is required")
   } else {
     valid(trimmed)
   }
