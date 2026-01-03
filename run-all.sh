@@ -4,6 +4,9 @@ set -euo pipefail
 SKIP_FABLE="${SKIP_FABLE:-0}"
 
 if [ "$SKIP_FABLE" != "1" ]; then
+  echo "=== Fable: build ==="
+  (cd fable && npm run build)
+
   echo "=== Fable: test:node (precompiled JS) ==="
   (cd fable && npm run test:node:prebuilt)
 else
