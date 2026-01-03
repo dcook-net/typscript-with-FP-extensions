@@ -39,6 +39,15 @@ module QuoteWorkflow =
     else
       PromoHasInvalidChars
 
+  let private isDigitChar (c: char) = Char.IsDigit c
+
+  let private isIsoDate (s: string) : bool =
+    s.Length = 10
+    && [ 0; 1; 2; 3; 5; 6; 8; 9 ]
+       |> List.forall (fun i -> Char.IsDigit s.[i])
+    && s.[4] = '-'
+    && s.[7] = '-'
+
   let private validateNonEmpty field (value: string) : Result<string, ValidationError list> =
     value
     |> trimmedOrNone
@@ -92,25 +101,23 @@ module QuoteWorkflow =
     | _ -> invalidField field invalidFormatCode "Year must be numeric"
 
   let private validateDateOfBirth (env: Env) (dob: DateString) : Result<DateString, ValidationError list> =
-    match dob.Length with
-    | len when len <> 10 ->
-        invalidField
-          "dateOfBirth"
-          invalidFormatCode
-          "Date of birth must be YYYY-MM-DD"
-
-    | _ ->
-        dob.Substring(0, 4)
-        |> parseYear "dateOfBirth"
-        |> Validation.bind (fun year ->
-             match env.TodayYear - year with
-             | age when age >= 18 ->
-                 Validation.ok dob
-             | _ ->
-                 invalidField
-                   "dateOfBirth"
-                   underageCode
-                   "Customer must be at least 18 years old")
+    if not (isIsoDate dob) then
+      invalidField
+        "dateOfBirth"
+        invalidFormatCode
+        "Date of birth must be YYYY-MM-DD"
+    else
+      dob.Substring(0, 4)
+      |> parseYear "dateOfBirth"
+      |> Validation.bind (fun year ->
+           match env.TodayYear - year with
+           | age when age >= 18 ->
+               Validation.ok dob
+           | _ ->
+               invalidField
+                 "dateOfBirth"
+                 underageCode
+                 "Customer must be at least 18 years old")
 
   let private isOnOrAfter (a: DateString) (b: DateString) =
     String.CompareOrdinal(a, b) >= 0
@@ -119,7 +126,7 @@ module QuoteWorkflow =
     String.CompareOrdinal(a, b) <= 0
 
   let (|InvalidDateFormat|StartDateInThePast|StartDateTooFarInFuture|ValidStartDate|) (env: Env, startDate: DateString) =
-    if startDate.Length <> 10 then
+    if not (isIsoDate startDate) then
       InvalidDateFormat
     elif not (isOnOrAfter startDate env.Today) then
       StartDateInThePast

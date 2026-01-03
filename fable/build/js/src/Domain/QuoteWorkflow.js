@@ -1,5 +1,5 @@
 import { PricingCommand, WorkflowStep, DomainResult, DomainError, ValidRequest, CorrelationId, ProductCode, CustomerId, Risk, ValidationError } from "./QuoteTypes.js";
-import { append, singleton } from "../../fable_modules/fable-library-js.4.28.0/List.js";
+import { append, ofArray, forAll as forAll_1, singleton } from "../../fable_modules/fable-library-js.4.28.0/List.js";
 import { FSharpResult$2 } from "../../fable_modules/fable-library-js.4.28.0/Result.js";
 import { compareOrdinal, substring, printf, toText, isNullOrWhiteSpace } from "../../fable_modules/fable-library-js.4.28.0/String.js";
 import { isUpper, isLetter, isDigit } from "../../fable_modules/fable-library-js.4.28.0/Char.js";
@@ -71,6 +71,19 @@ function $007CPromoHasInvalidChars$007CPromoCharsValid$007C(code) {
     }
     else {
         return new FSharpChoice$2(0, [undefined]);
+    }
+}
+
+function isDigitChar(c) {
+    return isDigit(c);
+}
+
+function isIsoDate(s) {
+    if (((s.length === 10) && forAll_1((i) => isDigit(s[i]), ofArray([0, 1, 2, 3, 5, 6, 8, 9]))) && (s[4] === "-")) {
+        return s[7] === "-";
+    }
+    else {
+        return false;
     }
 }
 
@@ -154,7 +167,7 @@ function parseYear(field, value) {
 }
 
 function validateDateOfBirth(env, dob) {
-    if (dob.length !== 10) {
+    if (!isIsoDate(dob)) {
         return invalidField("dateOfBirth", invalidFormatCode, "Date of birth must be YYYY-MM-DD");
     }
     else {
@@ -180,7 +193,7 @@ function isOnOrBefore(a, b) {
 }
 
 export function $007CInvalidDateFormat$007CStartDateInThePast$007CStartDateTooFarInFuture$007CValidStartDate$007C(env, startDate) {
-    if (startDate.length !== 10) {
+    if (!isIsoDate(startDate)) {
         return new FSharpChoice$4(0, [undefined]);
     }
     else if (!isOnOrAfter(startDate, env.Today)) {

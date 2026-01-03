@@ -42,6 +42,26 @@ describe("Fable sample /quotes endpoint", () => {
     expect(response.body.errors.length).toBeGreaterThanOrEqual(2);
   });
 
+  it("treats non-ISO start dates as INVALID_FORMAT", async () => {
+    const response = await request(app)
+      .post("/quotes")
+      .send({
+        ...baseBody,
+        startDate: "01-10-2026",
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toHaveProperty("errorCode", "VALIDATION_FAILED");
+    expect(Array.isArray(response.body.errors)).toBe(true);
+
+    const startDateError = response.body.errors.find(
+      (e: { field: string; code: string }) => e.field === "startDate",
+    );
+
+    expect(startDateError).toBeDefined();
+    expect(startDateError?.code).toBe("INVALID_FORMAT");
+  });
+
   it("maps NOT_FOUND from downstream to 404", async () => {
     const response = await request(app)
       .post("/quotes")
