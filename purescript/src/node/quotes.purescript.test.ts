@@ -23,17 +23,42 @@ type HttpResult = {
   body: any;
 };
 
+const isIsoDate = (s: string): boolean => {
+  return (
+    s.length === 10 &&
+    [0, 1, 2, 3, 5, 6, 8, 9].every((i) => s[i] >= "0" && s[i] <= "9") &&
+    s[4] === "-" &&
+    s[7] === "-"
+  );
+};
+
 const createTestLoadAdapter = async () => {
   const workflow = {
     handle: (env: any, dto: any) => {
-      const errors: Array<{ field: string; message: string }> = [];
+      const errors: Array<{ field: string; code: string; message: string }> = [];
 
       if (!dto.customerId) {
-        errors.push({ field: "customerId", message: "Required" });
+        errors.push({
+          field: "customerId",
+          code: "REQUIRED",
+          message: "Field is required",
+        });
       }
 
       if (!dto.productCode) {
-        errors.push({ field: "productCode", message: "Required" });
+        errors.push({
+          field: "productCode",
+          code: "REQUIRED",
+          message: "Field is required",
+        });
+      }
+
+      if (!isIsoDate(dto.startDate)) {
+        errors.push({
+          field: "startDate",
+          code: "INVALID_FORMAT",
+          message: "Start date must be YYYY-MM-DD",
+        });
       }
 
       if (errors.length > 0) {
@@ -85,10 +110,10 @@ const createTestLoadAdapter = async () => {
   };
 
   return {
-    execute: (env: any, dto: any): Promise<HttpResult> => {
+    execute: async (env: any, dto: any): Promise<HttpResult> => {
       const domainResult = workflow.handle(env, dto);
       const httpResult = httpAdapter.toHttpResult(domainResult);
-      return Promise.resolve(httpResult);
+      return httpResult;
     },
   };
 };
@@ -116,6 +141,25 @@ describe("PureScript sample /quotes endpoint", () => {
     expect(response.status).toBe(400);
     expect(Array.isArray(response.body.errors)).toBe(true);
     expect(response.body.errors.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("treats non-ISO start dates as INVALID_FORMAT", async () => {
+    const response = await request(app)
+      .post("/quotes")
+      .send({
+        ...baseBody,
+        startDate: "01-10-2026",
+      });
+
+    expect(response.status).toBe(400);
+    expect(Array.isArray(response.body.errors)).toBe(true);
+
+    const startDateError = response.body.errors.find(
+      (e: { field: string; code: string }) => e.field === "startDate",
+    );
+
+    expect(startDateError).toBeDefined();
+    expect(startDateError?.code).toBe("INVALID_FORMAT");
   });
 
   it("maps NOT_FOUND from downstream to 404", async () => {

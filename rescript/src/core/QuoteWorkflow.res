@@ -1,4 +1,5 @@
 module Promise = Js.Promise
+module String2 = Js.String2
 open QuoteTypes
 open Validation
 
@@ -103,8 +104,31 @@ let parseYear = (~field, value: string): validation<int> =>
   | None => invalidField(~field, ~code=invalidFormatCode, ~message="Year must be numeric")
   }
 
+let isIsoDate = (s: string): bool => {
+  let len = Js.String.length(s)
+
+  let isDigitAt = i => {
+    let code = String2.charCodeAt(s, i)
+    code >= 48.0 && code <= 57.0
+  }
+
+  let charIs = (ch: string, i: int) => String2.charAt(s, i) == ch
+
+  len == 10
+  && isDigitAt(0)
+  && isDigitAt(1)
+  && isDigitAt(2)
+  && isDigitAt(3)
+  && isDigitAt(5)
+  && isDigitAt(6)
+  && isDigitAt(8)
+  && isDigitAt(9)
+  && charIs("-", 4)
+  && charIs("-", 7)
+}
+
 let validateDateOfBirth = (env: env, dob: dateString): validation<dateOfBirth> => {
-  if Js.String.length(dob) != 10 {
+  if !isIsoDate(dob) {
     invalidField(
       ~field="dateOfBirth",
       ~code=invalidFormatCode,
@@ -133,7 +157,7 @@ let isOnOrAfter = (a: dateString, b: dateString) => a >= b
 let isOnOrBefore = (a: dateString, b: dateString) => a <= b
 
 let validateStartDate = (env: env, startDate: dateString): validation<startDate> => {
-  if Js.String.length(startDate) != 10 {
+  if !isIsoDate(startDate) {
     invalidField(
       ~field="startDate",
       ~code=invalidFormatCode,

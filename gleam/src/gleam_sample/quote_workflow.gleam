@@ -115,9 +115,59 @@ fn parse_year(field field: String, value value: String) -> v.Validation(Int) {
   }
 }
 
-fn validate_date_of_birth(env env: Env, dob dob: qt.DateString) -> v.Validation(qt.DateOfBirth) {
-  case string.length(dob) {
+fn is_digit_char(ch ch: String) -> Bool {
+  case ch {
+    "0" -> True
+    "1" -> True
+    "2" -> True
+    "3" -> True
+    "4" -> True
+    "5" -> True
+    "6" -> True
+    "7" -> True
+    "8" -> True
+    "9" -> True
+    _ -> False
+  }
+}
+
+fn char_at(source source: String, index index: Int) -> String {
+  string.slice(from: source, at_index: index, length: 1)
+}
+
+fn is_iso_date(value value: String) -> Bool {
+  case string.length(value) {
     10 -> {
+      let c0 = char_at(source: value, index: 0)
+      let c1 = char_at(source: value, index: 1)
+      let c2 = char_at(source: value, index: 2)
+      let c3 = char_at(source: value, index: 3)
+      let c4 = char_at(source: value, index: 4)
+      let c5 = char_at(source: value, index: 5)
+      let c6 = char_at(source: value, index: 6)
+      let c7 = char_at(source: value, index: 7)
+      let c8 = char_at(source: value, index: 8)
+      let c9 = char_at(source: value, index: 9)
+
+      is_digit_char(ch: c0)
+        && is_digit_char(ch: c1)
+        && is_digit_char(ch: c2)
+        && is_digit_char(ch: c3)
+        && is_digit_char(ch: c5)
+        && is_digit_char(ch: c6)
+        && is_digit_char(ch: c8)
+        && is_digit_char(ch: c9)
+        && c4 == "-"
+        && c7 == "-"
+    }
+
+    _ -> False
+  }
+}
+
+fn validate_date_of_birth(env env: Env, dob dob: qt.DateString) -> v.Validation(qt.DateOfBirth) {
+  case is_iso_date(value: dob) {
+    True -> {
       let year_str = string.slice(from: dob, at_index: 0, length: 4)
       let v_year = parse_year(field: "dateOfBirth", value: year_str)
 
@@ -136,7 +186,7 @@ fn validate_date_of_birth(env env: Env, dob dob: qt.DateString) -> v.Validation(
       })
     }
 
-    _ ->
+    False ->
       invalid_field(
         field: "dateOfBirth",
         code: invalid_format_code,
@@ -162,8 +212,8 @@ fn is_on_or_before(a a: qt.DateString, b b: qt.DateString) -> Bool {
 }
 
 fn validate_start_date(env env: Env, start_date start_date: qt.DateString) -> v.Validation(qt.StartDate) {
-  case string.length(start_date) {
-    10 -> {
+  case is_iso_date(value: start_date) {
+    True -> {
       case is_on_or_after(a: start_date, b: env.today) {
         False ->
           invalid_field(
@@ -186,7 +236,7 @@ fn validate_start_date(env env: Env, start_date start_date: qt.DateString) -> v.
       }
     }
 
-    _ ->
+    False ->
       invalid_field(
         field: "startDate",
         code: invalid_format_code,

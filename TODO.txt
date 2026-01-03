@@ -38,20 +38,25 @@ Make a small table somewhere (even a scratchpad):
 F#/Fable
 Likes:
 Dislikes:
+
 PureScript
 Likes:
 Dislikes:
+
 ReScript
 Likes:
 Dislikes:
+
 Gleam
 Likes:
 Dislikes:
+
 Focus on things like:
 
 How easy is it to see the happy path?
 How discoverable are error cases?
 How noisy is the syntax?
+
 3. Compare lines of code per implementation
 Decide what to include (I’d use: domain + validation + workflow + pricing + HTTP adapter, not tests/Node shell).
 
@@ -94,6 +99,7 @@ Note:
 
 Base image choice matters a lot (e.g. node:alpine vs full SDK images).
 You may want a “build image” and a small “runtime image” per sample for a fair comparison.
+
 5. Evaluate developer experience
 While doing all of the above, keep lightweight notes per language:
 

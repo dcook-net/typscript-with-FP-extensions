@@ -114,8 +114,28 @@ function parseYear(field, value) {
   }
 }
 
+function isIsoDate(s) {
+  var len = s.length;
+  var isDigitAt = function (i) {
+    var code = s.charCodeAt(i);
+    if (code >= 48.0) {
+      return code <= 57.0;
+    } else {
+      return false;
+    }
+  };
+  var charIs = function (ch, i) {
+    return s.charAt(i) === ch;
+  };
+  if (len === 10 && isDigitAt(0) && isDigitAt(1) && isDigitAt(2) && isDigitAt(3) && isDigitAt(5) && isDigitAt(6) && isDigitAt(8) && isDigitAt(9) && charIs("-", 4)) {
+    return charIs("-", 7);
+  } else {
+    return false;
+  }
+}
+
 function validateDateOfBirth(env, dob) {
-  if (dob.length !== 10) {
+  if (!isIsoDate(dob)) {
     return invalidField("dateOfBirth", "InvalidFormat", "Date of birth must be YYYY-MM-DD");
   }
   var yearStr = Js_string.slice(0, 4, dob);
@@ -142,17 +162,19 @@ function isOnOrBefore(a, b) {
 }
 
 function validateStartDate(env, startDate) {
-  if (startDate.length !== 10) {
-    return invalidField("startDate", "InvalidFormat", "Start date must be YYYY-MM-DD");
-  } else if (startDate < env.today) {
-    return invalidField("startDate", "OutOfRange", "Start date cannot be in the past");
-  } else if (startDate > env.maxStartDate) {
-    return invalidField("startDate", "OutOfRange", "Start date cannot be more than 30 days in the future");
+  if (isIsoDate(startDate)) {
+    if (startDate < env.today) {
+      return invalidField("startDate", "OutOfRange", "Start date cannot be in the past");
+    } else if (startDate > env.maxStartDate) {
+      return invalidField("startDate", "OutOfRange", "Start date cannot be more than 30 days in the future");
+    } else {
+      return Validation.valid({
+                  TAG: "StartDate",
+                  _0: startDate
+                });
+    }
   } else {
-    return Validation.valid({
-                TAG: "StartDate",
-                _0: startDate
-              });
+    return invalidField("startDate", "InvalidFormat", "Start date must be YYYY-MM-DD");
   }
 }
 
@@ -259,6 +281,8 @@ function handle(env, dto) {
 
 var $$Promise$1;
 
+var String2;
+
 var promoCodeMinLength = 4;
 
 var promoCodeMaxLength = 10;
@@ -272,6 +296,7 @@ var outOfRangeCode = "OutOfRange";
 var underageCode = "Underage";
 
 exports.$$Promise = $$Promise$1;
+exports.String2 = String2;
 exports.promoCodeMinLength = promoCodeMinLength;
 exports.promoCodeMaxLength = promoCodeMaxLength;
 exports.invalidFormatCode = invalidFormatCode;
@@ -286,6 +311,7 @@ exports.validateVehicleValue = validateVehicleValue;
 exports.validateRisk = validateRisk;
 exports.validatePromoCode = validatePromoCode;
 exports.parseYear = parseYear;
+exports.isIsoDate = isIsoDate;
 exports.validateDateOfBirth = validateDateOfBirth;
 exports.isOnOrAfter = isOnOrAfter;
 exports.isOnOrBefore = isOnOrBefore;

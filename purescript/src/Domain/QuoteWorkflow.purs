@@ -11,6 +11,7 @@ import Data.Either (Either(..))
 import Data.Int as Int
 import Data.Maybe (Maybe(..))
 import Data.String as String
+import Data.String.CodeUnits as CodeUnits
 import Data.Validation.Semigroup as V
 import Domain.QuoteTypes
   ( DateString
@@ -110,9 +111,35 @@ parseYear field value =
     Just year -> valid year
     Nothing -> invalidField field invalidFormatCode "Year must be numeric"
 
+isIsoDate :: String -> Boolean
+isIsoDate s =
+  let
+    charAt i = CodeUnits.charAt i s
+    isDigitChar c = c >= '0' && c <= '9'
+    isDigitAt i =
+      case charAt i of
+        Just c -> isDigitChar c
+        Nothing -> false
+    charIs ch i =
+      case charAt i of
+        Just c -> c == ch
+        Nothing -> false
+  in
+    String.length s == 10
+      && isDigitAt 0
+      && isDigitAt 1
+      && isDigitAt 2
+      && isDigitAt 3
+      && isDigitAt 5
+      && isDigitAt 6
+      && isDigitAt 8
+      && isDigitAt 9
+      && charIs '-' 4
+      && charIs '-' 7
+
 validateDateOfBirth :: Env -> DateString -> Validation DateOfBirth
 validateDateOfBirth env dob =
-  if String.length dob /= 10 then
+  if not (isIsoDate dob) then
     invalidField "dateOfBirth" invalidFormatCode "Date of birth must be YYYY-MM-DD"
   else
     let
@@ -134,7 +161,7 @@ isOnOrBefore a b = a <= b
 
 validateStartDate :: Env -> DateString -> Validation StartDate
 validateStartDate env startDate =
-  if String.length startDate /= 10 then
+  if not (isIsoDate startDate) then
     invalidField "startDate" invalidFormatCode "Start date must be YYYY-MM-DD"
   else if not (isOnOrAfter startDate env.today) then
     invalidField "startDate" outOfRangeCode "Start date cannot be in the past"
