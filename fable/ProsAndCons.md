@@ -61,7 +61,7 @@
 
 - **Requires .NET SDK Installed**
   Devs need this installed locally to build and run. Although this is a one time install, which can be documented in the setup instructions, and automated.
-  This is a dependency that needs to be maintained (.Net has an annual release cycle, for major versions), but Renovate should be able to manage that.
+  This is a dependency that needs to be maintained (.NET has an annual release cycle for major versions), but Renovate should be able to manage that. F# also has a release cycle, but it is less frequent than .NET’s and Renovate should be able to manage that too. Changes to the core language and libraries are deliberately conservative: maintainers focus on making the language better rather than following short‑term trends. As a result the language is very stable, and F# code is less likely to break over time due to platform churn.
 
 - **Smaller language community than TS**  
   While the F# community is active and high‑quality, it is much smaller than the mainstream TypeScript/JavaScript world. There are fewer blog posts, Q&A answers, and “copy‑pasteable” examples.
