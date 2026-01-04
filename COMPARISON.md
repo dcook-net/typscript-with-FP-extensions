@@ -165,3 +165,66 @@ These numbers are useful for understanding how much code ends up in the compiled
   - Tooling, compile times, and runtime ergonomics.
 
 Future enhancements could add other quantitative metrics (e.g. number of domain types, number of validation rules) alongside this LOC comparison.
+
+---
+
+# FP pricing samples: qualitative comparison
+
+This section gives a qualitative reading of the numbers above, to feed into your "Likes" and "Dislikes" notes per language.
+
+## 1. Core domain vs whole implementation LOC
+
+Two main views:
+
+- **Core + adapter (hand-written only)**
+  - F#/Fable: 451
+  - PureScript: 613
+  - ReScript: 623
+  - Gleam: 776
+- **All hand-written code under `src/`**
+  - F#/Fable: 698
+  - PureScript: 951
+  - ReScript: 1,094
+  - Gleam: 1,083
+
+Interpretation:
+
+- F#/Fable is clearly the leanest in both the core and full `src` views.
+- PureScript, ReScript, and Gleam are in a similar range overall; Gleam has the heaviest core, but once tests and server wiring are included, Gleam and ReScript are almost the same size.
+- For questions like *"how much code do I need to touch to change a business rule?"* these numbers suggest that F#/Fable usually involves fewer lines, but the other three are not orders of magnitude larger.
+
+## 2. Generated output size
+
+Generated artefacts (from the previous section):
+
+- F#/Fable JS (`fable/build/**/*.js`): 18,365 LOC
+- PureScript JS (`purescript/output/**/*.js`): 49,771 LOC
+- ReScript generated JS (`rescript/src/core/**/*.bs.js`): 1,214 LOC
+- Gleam output (`gleam/build/**/*.{erl,js}`): 35,997 LOC
+
+Interpretation:
+
+- PureScript and Gleam produce a large volume of generated code relative to their hand-written cores.
+- F#/Fable's generated JS footprint is smaller than PureScript's and Gleam's, but still substantial.
+- In this repo ReScript has a very small generated JS footprint; most of the complexity lives in non-JS artefacts rather than large JS bundles.
+
+These points matter when you care about bundle size, cold-start behaviour, or how "opaque" the generated layer feels when debugging.
+
+## 3. Using LOC together with Likes / Dislikes
+
+The LOC numbers are most useful as supporting evidence for your qualitative impressions rather than as a decision rule on their own. For example:
+
+- **F#/Fable**
+  - *Likes could include*: compact core and total code surface; rich types and expressive syntax that still stay relatively concise.
+  - *Dislikes could include*: generated JS that you rarely want to read, and the need for the .NET toolchain.
+- **PureScript**
+  - *Likes could include*: very explicit, strongly typed validation; code that closely mirrors the conceptual workflow, even if it costs more lines.
+  - *Dislikes could include*: the largest compiled JS output, and a relatively high LOC count compared to F#/Fable.
+- **ReScript**
+  - *Likes could include*: hand-written src LOC similar to Gleam, with a very small generated JS footprint; good interop with the JS ecosystem.
+  - *Dislikes could include*: extra modules (interop, workflow types) adding to perceived surface area and some ceremony around modules.
+- **Gleam**
+  - *Likes could include*: very explicit, readable workflow code; validation that reads almost like prose.
+  - *Dislikes could include*: the largest core LOC and sizeable generated output, i.e. you write and compile more code for similar behaviour.
+
+You can use these bullets as a scaffold when filling in the language-specific Pros/Cons files and the `TODO.txt` comparison sections.

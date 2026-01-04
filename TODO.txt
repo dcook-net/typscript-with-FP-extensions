@@ -57,50 +57,8 @@ How easy is it to see the happy path?
 How discoverable are error cases?
 How noisy is the syntax?
 
-3. Compare lines of code per implementation
-Decide what to include (I’d use: domain + validation + workflow + pricing + HTTP adapter, not tests/Node shell).
 
-Example approach from repo root:
-
-bash
-# Fable
-wc -l fable/src/Domain/* fable/src/Adapters/*
-
-# PureScript
-wc -l purescript/src/Domain/* purescript/src/Infrastructure/* purescript/src/Adapters/*
-
-# ReScript
-wc -l rescript/src/core/*
-
-# Gleam
-wc -l gleam/src/gleam_sample/*.gleam
-Record totals in a simple table:
-
-Language	Domain+workflow+adapter LOC
-F#/Fable	
-PureScript	
-ReScript	
-Gleam	
-This gives you a rough size comparison without over-analysing.
-
-4. Compare Docker image sizes
-If/when you have Dockerfiles per sample:
-
-Build each:
-bash
-docker build -t fp-fable-sample ./fable
-docker build -t fp-purescript-sample ./purescript
-docker build -t fp-rescript-sample ./rescript
-docker build -t fp-gleam-sample ./gleam
-Compare sizes:
-bash
-docker images | grep 'fp-.*-sample'
-Note:
-
-Base image choice matters a lot (e.g. node:alpine vs full SDK images).
-You may want a “build image” and a small “runtime image” per sample for a fair comparison.
-
-5. Evaluate developer experience
+4. Evaluate developer experience
 While doing all of the above, keep lightweight notes per language:
 
 Tooling & feedback
@@ -121,7 +79,7 @@ ReScript
 Gleam					
 If you want, I can next help you design a single markdown template (e.g. Evaluation.md) you can fill in per language so your comparisons end up structured and comparable.
 
-Feedback submitted
+
 
 
 
