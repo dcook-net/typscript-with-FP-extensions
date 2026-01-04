@@ -32,6 +32,9 @@
 - **Ecosystem and tooling**  
   F# sits on top of the full .NET ecosystem: you can use a huge range of production‑grade libraries from NuGet (HTTP, persistence, messaging, cloud SDKs, etc.) as well as F#‑specific FP libraries. Compared with a pure TS stack you trade the very large, fast‑moving npm ecosystem for a more curated, long‑lived .NET ecosystem, while still being able to interop with JS libraries via Fable when needed.
 
+- **First‑class debugging for the core workflow**  
+  When the F# domain logic is exercised via .NET tests you can debug it with the full .NET toolchain (Visual Studio, Rider, Ionide for VS Code) instead of only stepping through generated JS. Breakpoints, watches, and stepping all work directly against the discriminated unions and records in the workflow, which can feel more precise and informative than debugging a comparable TS/JS implementation.
+
 - **Strong Type inference**  
   F#’s ML‑style type inference means the compiler can usually infer precise types for functions and data without annotations, even across function boundaries. You still get rich algebraic types and exhaustiveness checks, but with far less type annotation noise than an equivalent, strongly‑typed TS implementation would typically require.
 
