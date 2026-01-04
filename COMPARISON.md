@@ -4,6 +4,27 @@ This document compares the **amount of code to maintain** across the four FP pri
 
 The intent is not to crown a “winner” based on lines of code alone, but to have a concrete metric to sit alongside ergonomics, readability, and DX.
 
+## Benefits over plain TypeScript (common to all four)
+
+Before comparing the FP implementations to each other, it is useful to call out what they all aim to provide over a well‑structured TS/Node service:
+
+- **Immutability and explicit effects**  
+  All four encourage immutable data and make side effects explicit (through `Effect`/`Aff`, `Result`, or similar), which makes behaviour easier to reason about than in typical mutable TS code.
+
+- **Null‑safety and explicit absence/errors**  
+  Absence and failure are modelled with `Option`/`Maybe`/`Result` or variants instead of ambient `null`/`undefined`, so “might be missing” and “might fail” are visible in the types and in pattern matches.
+
+- **Nominal domain modelling**  
+  Discriminated unions, variants, records, and newtypes let you introduce distinct types for things like `CustomerId`, `ProductCode`, and validation codes. This makes many illegal mixes of values unrepresentable, whereas TS needs branded types and discipline to get a similar effect.
+
+- **Leaning on the compiler**  
+  Strong static types, Hindley–Milner‑style inference, and exhaustive pattern matching mean refactors tend to surface as compile‑time errors in the right places, rather than as subtle runtime bugs.
+
+- **Functional core, imperative shell**  
+  Each sample pushes the business rules into a pure, expression‑oriented core with a thin HTTP/Node shell around it. That separation of concerns is possible in TS, but much easier to enforce in these FP languages.
+
+These benefits come with their own trade‑offs (extra toolchains, smaller communities, and more opinionated syntax), which are captured in the per‑language `ProsAndCons.md` files.
+
 ## Scope
 
 Included for each implementation:
