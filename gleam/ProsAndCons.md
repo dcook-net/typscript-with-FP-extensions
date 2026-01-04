@@ -14,6 +14,15 @@
 - **Good cross‑pollination value**  
   Seeing the same workflow in Gleam provides a useful reference for how the domain might look in a BEAM‑based service or in other ML‑style languages.
 
+- **Null‑safe, explicit absence and errors**  
+  Gleam uses `Option` and `Result` instead of `null` or unchecked exceptions in normal code, so absence and failure are always visible in the types. This pushes “might be missing” and “might fail” cases into the type system rather than comments.
+
+- **Making illegal states hard to represent**  
+  Algebraic data types and typed records make it straightforward to model only valid domain states. Different stages of the quote workflow, and different error shapes, can be captured as distinct variants so many "this combination should never happen" states are not representable at all.
+
+- **Leaning on the compiler and type inference**  
+  Hindley–Milner‑style type inference and exhaustiveness checking on pattern matches mean refactors tend to either compile cleanly or fail with precise type errors, guiding you to every place that needs updating with relatively little type annotation.
+
 ## Cons / Trade‑offs
 
 - **Relatively young ecosystem**  
