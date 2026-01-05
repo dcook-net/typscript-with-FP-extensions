@@ -5,8 +5,7 @@
     "urlPath": "/pricing/quote",
     "bodyPatterns": [
       {
-        "matchesJsonPath": "$.productCode",
-        "equalToJson": "\"INVALID_STATE\""
+        "matchesJsonPath": "$[?(@.productCode == 'INVALID_STATE')]"
       }
     ]
   },

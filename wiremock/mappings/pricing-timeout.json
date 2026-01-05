@@ -5,8 +5,7 @@
     "urlPath": "/pricing/quote",
     "bodyPatterns": [
       {
-        "matchesJsonPath": "$.productCode",
-        "equalToJson": "\"TIMEOUT\""
+        "matchesJsonPath": "$[?(@.productCode == 'TIMEOUT')]"
       }
     ]
   },
