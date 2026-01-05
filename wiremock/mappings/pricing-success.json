@@ -1,0 +1,21 @@
+{
+  "priority": 10,
+  "request": {
+    "method": "POST",
+    "urlPath": "/pricing/quote"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "status": "QUOTED",
+      "quoteReference": "WM-QUOTE",
+      "price": 123.45,
+      "currency": "GBP",
+      "expiresAt": "2099-12-31",
+      "decisions": []
+    }
+  }
+}

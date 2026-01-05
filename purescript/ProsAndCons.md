@@ -39,3 +39,9 @@
 
 - **Build and tooling overhead**  
   Requires Spago, the PS toolchain, and a compilation step separate from the TS build, which adds complexity for smaller projects.
+
+
+Things I don't like about pure script:
+
+- Having to explicitly write the function signature about every expression is annoying and noisy
+- 

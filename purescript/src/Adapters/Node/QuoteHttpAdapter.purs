@@ -15,7 +15,6 @@ import Domain.QuoteTypes
   ( DomainError(..)
   , DomainResult(..)
   , DownstreamOutcome
-  , PricingCommand
   , RequestDto
   , QuoteResponse
   , ValidationError

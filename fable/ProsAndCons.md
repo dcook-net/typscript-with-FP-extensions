@@ -44,6 +44,9 @@
 - **Making illegal states hard to represent**  
   Single‑case DUs, options instead of `null`, and explicit validation codes make it straightforward to rule out many invalid states in the type system. For example, a `CustomerId` cannot be confused with a `ProductCode`, and a missing date is modelled as `option` rather than an unchecked `null`. In TypeScript you can approximate this with branded types and discipline, but in F# it is the default way of modelling the domain.
 
+- **Reuse across .NET**
+  Because F# runs on .NET, the pure domain and workflow code can be compiled into a normal .NET library and consumed from C# or other .NET languages. Even some of the more impure infrastructure can be shared, although F#‑specific patterns (e.g. computation expressions, curried functions) are a bit less ergonomic to call from C#.
+
 ## Cons / Trade‑offs
 
 - **Additional runtime and build toolchain**  

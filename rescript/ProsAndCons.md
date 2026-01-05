@@ -42,3 +42,5 @@
 
 - **Interop boundaries still exist**  
   When interop with existing TS code is needed, types and values must be mapped explicitly at the boundaries instead of being shared directly.
+
+- **Windsurf seems to struggle updating files**

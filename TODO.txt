@@ -80,7 +80,3 @@ Gleam
 If you want, I can next help you design a single markdown template (e.g. Evaluation.md) you can fill in per language so your comparisons end up structured and comparable.
 
 
-
-
-
-Command Awaiting Approval

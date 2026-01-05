@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <PackageReference Include="Fable.Core" Version="4.0.0" />
+    <PackageReference Include="Fable.PowerPack" Version="*" />
     <PackageReference Include="FsToolkit.ErrorHandling" Version="*" />
   </ItemGroup>
 

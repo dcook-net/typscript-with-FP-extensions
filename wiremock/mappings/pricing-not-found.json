@@ -1,0 +1,23 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "POST",
+    "urlPath": "/pricing/quote",
+    "bodyPatterns": [
+      {
+        "matchesJsonPath": "$.productCode",
+        "equalToJson": "\"NOT_FOUND\""
+      }
+    ]
+  },
+  "response": {
+    "status": 404,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "code": "NOT_FOUND",
+      "message": "Product not found"
+    }
+  }
+}

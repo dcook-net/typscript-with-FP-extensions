@@ -1,0 +1,23 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "POST",
+    "urlPath": "/pricing/quote",
+    "bodyPatterns": [
+      {
+        "matchesJsonPath": "$.productCode",
+        "equalToJson": "\"INVALID_STATE\""
+      }
+    ]
+  },
+  "response": {
+    "status": 409,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "code": "INVALID_STATE",
+      "message": "Quote in invalid state"
+    }
+  }
+}

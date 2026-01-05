@@ -1,0 +1,23 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "POST",
+    "urlPath": "/pricing/quote",
+    "bodyPatterns": [
+      {
+        "matchesJsonPath": "$.productCode",
+        "equalToJson": "\"TIMEOUT\""
+      }
+    ]
+  },
+  "response": {
+    "status": 500,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "code": "TIMEOUT",
+      "message": "Simulated timeout from WireMock"
+    }
+  }
+}
