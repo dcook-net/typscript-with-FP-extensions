@@ -1,20 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Run WireMock standalone on port 8081 using the local mappings in this directory.
-# Assumes a WireMock standalone JAR is present alongside this script as
-#   wiremock-standalone.jar
-# You can download a specific version from https://wiremock.org/docs/download-and-installation/
+# Run WireMock in Docker on port 8081 using the local mappings in this directory.
+# Uses the official wiremock/wiremock image by default; override with WIREMOCK_IMAGE if needed.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-JAR_PATH="$SCRIPT_DIR/wiremock-standalone.jar"
+WIREMOCK_IMAGE="${WIREMOCK_IMAGE:-wiremock/wiremock:latest}"
+CONTAINER_NAME="${WIREMOCK_CONTAINER_NAME:-wiremock-pricing}"
+HOST_PORT="${WIREMOCK_PORT:-8081}"
+CONTAINER_PORT=8080
 
-if [ ! -f "$JAR_PATH" ]; then
-  echo "WireMock JAR not found at $JAR_PATH" >&2
-  echo "Download wiremock-standalone.jar and place it in the wiremock/ directory." >&2
+if ! command -v docker >/dev/null 2>&1; then
+  echo "docker is not installed or not on PATH" >&2
   exit 1
 fi
 
-java -jar "$JAR_PATH" \
-  --port 8081 \
-  --root-dir "$SCRIPT_DIR"
+docker run --rm \
+  --name "$CONTAINER_NAME" \
+  -p "${HOST_PORT}:${CONTAINER_PORT}" \
+  -v "$SCRIPT_DIR:/home/wiremock" \
+  "$WIREMOCK_IMAGE" \
+  --root-dir /home/wiremock
