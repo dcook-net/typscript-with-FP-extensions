@@ -11,32 +11,78 @@ export type PricingCommand = {
   product_code: string;
 };
 
+type PricingDecisionJson = {
+  code: string;
+  message: string;
+};
+
+type PricingResponseJson = {
+  status: string;
+  quoteReference: string;
+  price: number;
+  currency: string;
+  expiresAt: string;
+  decisions: PricingDecisionJson[];
+};
+
+const pricingUrl = "http://localhost:8081/pricing/quote";
+
 export const createCallPricingService = (env: PricingEnv) =>
-  (command: PricingCommand) => {
-    const decisions = toList([] as Array<unknown>);
+  async (command: PricingCommand) => {
+    const body = {
+      customerId: command.customer_id,
+      productCode: command.product_code,
+      maxStartDate: env.maxStartDate,
+    };
 
-    const baseQuote = (QuoteTypes as any).QuoteResponse$QuoteResponse(
-      "QUOTED",
-      `GLEAM-${command.customer_id}-${command.product_code}`,
-      123.45,
-      "GBP",
-      env.maxStartDate,
-      decisions,
-    );
+    try {
+      const response = await fetch(pricingUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
+      });
 
-    if (command.product_code === "NOT_FOUND") {
-      return Promise.resolve(QuoteInterop.downstream_not_found());
-    }
+      if (!response.ok) {
+        if (response.status === 404) {
+          return QuoteInterop.downstream_not_found();
+        }
 
-    if (command.product_code === "INVALID_STATE") {
-      return Promise.resolve(QuoteInterop.downstream_invalid_state());
-    }
+        if (response.status === 409) {
+          return QuoteInterop.downstream_invalid_state();
+        }
 
-    if (command.product_code === "TIMEOUT") {
-      return Promise.resolve(
-        QuoteInterop.downstream_transport_error("Simulated timeout"),
+        const message = `HTTP ${response.status} from pricing service`;
+        return QuoteInterop.downstream_transport_error(message);
+      }
+
+      const json = (await response.json()) as PricingResponseJson;
+
+      const decisions = toList(
+        (json.decisions ?? []).map((d) =>
+          (QuoteTypes as any).Decision$Decision(d.code, d.message),
+        ),
       );
-    }
 
-    return Promise.resolve(QuoteInterop.downstream_ok(baseQuote));
+      const quote = (QuoteTypes as any).QuoteResponse$QuoteResponse(
+        json.status,
+        (QuoteTypes as any).QuoteReference$QuoteReference(
+          json.quoteReference,
+        ),
+        json.price,
+        json.currency,
+        (QuoteTypes as any).ExpiryDate$ExpiryDate(json.expiresAt),
+        decisions,
+      );
+
+      return QuoteInterop.downstream_ok(quote);
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Unexpected error when calling pricing service";
+
+      return QuoteInterop.downstream_transport_error(message);
+    }
   };
