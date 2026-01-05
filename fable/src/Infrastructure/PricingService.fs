@@ -3,11 +3,12 @@ namespace FableSample.Infrastructure
 open Fable.Core
 open Fable.Core.JsInterop
 open Fable.Core.JS
-open Fable.PowerPack
-open Fable.PowerPack.Fetch
 open FableSample.Domain
 
 module PricingService =
+
+  [<Global>]
+  let private fetch (input: string) (init: obj) : JS.Promise<obj> = jsNative
 
   let private pricingUrl = "http://localhost:8081/pricing/quote"
 
@@ -25,16 +26,19 @@ module PricingService =
         let bodyJson = JSON.stringify body
 
         try
+          let init =
+            {| method = "POST"
+               headers = {| ``Content-Type`` = "application/json" |}
+               body = bodyJson |}
+
           let! response =
-            fetch pricingUrl
-              [ RequestProperties.Method HttpMethod.POST
-                requestHeaders [ ContentType "application/json" ]
-                RequestProperties.Body(unbox bodyJson) ]
+            fetch pricingUrl (box init)
             |> Async.AwaitPromise
 
-          let statusCode = int response.Status
+          let statusCode: int = response?status
+          let ok: bool = response?ok
 
-          if not response.Ok then
+          if not ok then
             match statusCode with
             | 404 ->
                 return DownstreamNotFound
@@ -45,7 +49,8 @@ module PricingService =
                   DownstreamTransportError
                     (sprintf "HTTP %d from pricing service" statusCode)
           else
-            let! text = response.text() |> Async.AwaitPromise
+            let textPromise: JS.Promise<string> = response?text()
+            let! text = textPromise |> Async.AwaitPromise
             let parsedResponse = JSON.parse text
 
             let statusStr: string = parsedResponse?status
@@ -61,7 +66,7 @@ module PricingService =
                 Price = decimal priceNumber
                 Currency = currency
                 ExpiresAt = expiresAt
-                Decisions = decisionsArray |> Array.toList }
+                Decisions = decisionsArray |> List.ofArray }
 
             return DownstreamOk quote
         with ex ->
